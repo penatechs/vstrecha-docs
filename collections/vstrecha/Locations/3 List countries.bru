@@ -1,0 +1,68 @@
+meta {
+  name: List countries
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/v1/countries
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  # List countries
+  
+  Returns all countries, each with all its cities, ordered by name. No token needed. The list is not paginated.
+  
+  Auth: none (public endpoint).
+  
+  ## Responses
+  - **200**: Countries with their cities
+}
+
+example {
+  name: 200 OK
+  description: Countries with their cities
+  
+  request: {
+    url: {{base_url}}/api/v1/countries
+    method: GET
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 200
+      text: OK
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "countries": [
+            {
+              "id": "01KYY5CK00GTE0WPQK05CWNT13",
+              "name": "Kazakhstan",
+              "cities": [
+                {
+                  "id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+                  "name": "Karaganda"
+                }
+              ]
+            }
+          ]
+        }
+      '''
+    }
+  }
+}

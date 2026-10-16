@@ -1,0 +1,21 @@
+headers {
+  Accept: application/json
+}
+
+auth {
+  mode: none
+}
+
+docs {
+  # Vstrecha API
+  
+  Requests mirror `docs/openapi/openapi.json` and `docs/openapi/openapi-admin.json`; every request carries the documented responses as examples.
+  
+  ## Quick start
+  1. Pick the `local` environment (`base_url` defaults to `http://localhost:8080`, i.e. `HTTP_PORT` of the docker stack).
+  2. Run **Auth / Sign up**: it stores `access_token` and `refresh_token`.
+  3. For admin requests make a user an admin (`PromoteUserToAdminCommand`), put its credentials in `admin_email` / `admin_password` and run **Auth / Sign in (admin)**.
+  4. Run the folders top to bottom: each response stores the ids (`country_id`, `city_id`, `category_id`, `brand_id`, `event_id`, ...) used by the next requests.
+  
+  Slugs, emails and category slugs must be unique: change `user_email` / `brand_slug` in the environment before re-running the scenario on a used database.
+}

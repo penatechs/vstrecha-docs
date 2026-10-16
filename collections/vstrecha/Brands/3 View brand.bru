@@ -1,0 +1,157 @@
+meta {
+  name: View brand
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/v1/brands/:slug
+  body: none
+  auth: none
+}
+
+params:path {
+  slug: {{brand_slug}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  # View brand
+  
+  Returns a publicly available brand by its slug. No token needed.
+  
+  Only `open` brands are available: a `closed` or `banned` brand answers 422, a slug that matches no brand answers 404.
+  
+  Auth: none (public endpoint).
+  
+  ## Parameters
+  - `slug` (path, required): Brand slug.
+  
+  ## Responses
+  - **200**: Brand details
+  - **404**: No brand has this slug ("Brand ... not found.")
+  - **422**: The brand exists but is not open, so it is not publicly available ("Brand ... is not available.")
+}
+
+example {
+  name: 200 OK
+  description: Brand details
+  
+  request: {
+    url: {{base_url}}/api/v1/brands/vstrecha
+    method: GET
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 200
+      text: OK
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "id": "01M1E6JK808Q6NRCF9Y6XARYJN",
+          "title": "Vstrecha",
+          "slug": "vstrecha",
+          "description": "Meetups, talks and workshops for the Vstrecha community.",
+          "created_at": "2026-09-01T10:00:00+00:00",
+          "status": "open",
+          "links": [
+            {
+              "type": "telegram",
+              "link": "https://t.me/vstrecha",
+              "description": null
+            },
+            {
+              "type": "custom",
+              "link": "https://vstrecha.example",
+              "description": "Official website"
+            }
+          ],
+          "cities": [
+            {
+              "id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+              "name": "Karaganda",
+              "country_id": "01KYY5CK00GTE0WPQK05CWNT13",
+              "country_name": "Kazakhstan"
+            }
+          ]
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 404 Not Found
+  description: No brand has this slug ("Brand ... not found.")
+  
+  request: {
+    url: {{base_url}}/api/v1/brands/vstrecha
+    method: GET
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 404
+      text: Not Found
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity
+  description: The brand exists but is not open, so it is not publicly available ("Brand ... is not available.")
+  
+  request: {
+    url: {{base_url}}/api/v1/brands/vstrecha
+    method: GET
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "Vstrecha",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

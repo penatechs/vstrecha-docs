@@ -1,0 +1,437 @@
+meta {
+  name: Schedule occurrences
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/api/v1/events/:eventId/occurrences
+  body: json
+  auth: bearer
+}
+
+params:path {
+  eventId: {{event_id}}
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "occurrences": [
+      {
+        "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+        "city_id": "{{city_id}}",
+        "latitude": 49.8047,
+        "longitude": 73.1094,
+        "start_at": "2026-11-20T18:00:00+05:00",
+        "visibility_buffer": "2026-11-20T21:00:00+05:00"
+      }
+    ]
+  }
+}
+
+vars:post-response {
+  occurrence_id: res.body.occurrence_ids[0]
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  # Schedule occurrences
+  
+  Adds one or more occurrences (concrete time and place) to a published event whose brand is owned by the authenticated user. The occurrences are created all together or not at all.
+  
+  An occurrence must still be visible when created: its `visibility_buffer` (or `start_at` when there is no buffer) must not be in the past. Every `city_id` must belong to an existing city.
+  
+  Auth: Bearer token (`{{access_token}}`).
+  
+  ## Parameters
+  - `eventId` (path, required): Event id (ULID).
+  
+  ## Responses
+  - **201**: Occurrences created
+  - **401**: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  - **403**: Access denied: the event belongs to another user's brand.
+  - **404**: No event has this id, or the id is not a valid ULID ("Event ... not found.")
+  - **422**: Validation failed (body is ValidationErrorResponse) or invalid coordinates, an occurrence already over, or an unknown city id ("Invalid city requested: ...")
+  - **503**: A dependent service (brand ownership check) is temporarily unavailable; retry later.
+}
+
+example {
+  name: 201 Created
+  description: Occurrences created
+  
+  request: {
+    url: {{base_url}}/api/v1/events/01M25SWGR0T59VD0WQSJAC843V/occurrences
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "occurrences": [
+          {
+            "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+            "city_id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+            "latitude": 49.8047,
+            "longitude": 73.1094,
+            "start_at": "2026-11-20T18:00:00+05:00",
+            "visibility_buffer": "2026-11-20T21:00:00+05:00"
+          }
+        ]
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 201
+      text: Created
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "occurrence_ids": [
+            "01M25VKEJ0JK99CRNS2K1CK458"
+          ]
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Unauthorized (ErrorResponse)
+  description: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  
+  request: {
+    url: {{base_url}}/api/v1/events/01M25SWGR0T59VD0WQSJAC843V/occurrences
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "occurrences": [
+          {
+            "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+            "city_id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+            "latitude": 49.8047,
+            "longitude": 73.1094,
+            "start_at": "2026-11-20T18:00:00+05:00",
+            "visibility_buffer": "2026-11-20T21:00:00+05:00"
+          }
+        ]
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Unauthorized (AuthErrorResponse)
+  description: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  
+  request: {
+    url: {{base_url}}/api/v1/events/01M25SWGR0T59VD0WQSJAC843V/occurrences
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "occurrences": [
+          {
+            "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+            "city_id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+            "latitude": 49.8047,
+            "longitude": 73.1094,
+            "start_at": "2026-11-20T18:00:00+05:00",
+            "visibility_buffer": "2026-11-20T21:00:00+05:00"
+          }
+        ]
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "code": 401,
+          "message": "Invalid JWT Token"
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 403 Forbidden
+  description: Access denied: the event belongs to another user's brand.
+  
+  request: {
+    url: {{base_url}}/api/v1/events/01M25SWGR0T59VD0WQSJAC843V/occurrences
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "occurrences": [
+          {
+            "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+            "city_id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+            "latitude": 49.8047,
+            "longitude": 73.1094,
+            "start_at": "2026-11-20T18:00:00+05:00",
+            "visibility_buffer": "2026-11-20T21:00:00+05:00"
+          }
+        ]
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 403
+      text: Forbidden
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 404 Not Found
+  description: No event has this id, or the id is not a valid ULID ("Event ... not found.")
+  
+  request: {
+    url: {{base_url}}/api/v1/events/01M25SWGR0T59VD0WQSJAC843V/occurrences
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "occurrences": [
+          {
+            "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+            "city_id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+            "latitude": 49.8047,
+            "longitude": 73.1094,
+            "start_at": "2026-11-20T18:00:00+05:00",
+            "visibility_buffer": "2026-11-20T21:00:00+05:00"
+          }
+        ]
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 404
+      text: Not Found
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ValidationErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse) or invalid coordinates, an occurrence already over, or an unknown city id ("Invalid city requested: ...")
+  
+  request: {
+    url: {{base_url}}/api/v1/events/01M25SWGR0T59VD0WQSJAC843V/occurrences
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "occurrences": [
+          {
+            "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+            "city_id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+            "latitude": 49.8047,
+            "longitude": 73.1094,
+            "start_at": "2026-11-20T18:00:00+05:00",
+            "visibility_buffer": "2026-11-20T21:00:00+05:00"
+          }
+        ]
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Validation failed",
+          "errors": {
+            "slug": [
+              "This value is too short. It should have 3 characters or more."
+            ]
+          }
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse) or invalid coordinates, an occurrence already over, or an unknown city id ("Invalid city requested: ...")
+  
+  request: {
+    url: {{base_url}}/api/v1/events/01M25SWGR0T59VD0WQSJAC843V/occurrences
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "occurrences": [
+          {
+            "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+            "city_id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+            "latitude": 49.8047,
+            "longitude": 73.1094,
+            "start_at": "2026-11-20T18:00:00+05:00",
+            "visibility_buffer": "2026-11-20T21:00:00+05:00"
+          }
+        ]
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 503 
+  description: A dependent service (brand ownership check) is temporarily unavailable; retry later.
+  
+  request: {
+    url: {{base_url}}/api/v1/events/01M25SWGR0T59VD0WQSJAC843V/occurrences
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "occurrences": [
+          {
+            "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+            "city_id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+            "latitude": 49.8047,
+            "longitude": 73.1094,
+            "start_at": "2026-11-20T18:00:00+05:00",
+            "visibility_buffer": "2026-11-20T21:00:00+05:00"
+          }
+        ]
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 503
+      text: 
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}

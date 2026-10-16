@@ -1,0 +1,435 @@
+meta {
+  name: Update brand
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{base_url}}/api/v1/brands/:slug
+  body: json
+  auth: bearer
+}
+
+params:path {
+  slug: {{brand_slug}}
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "description": "Meetups, talks and workshops for the Vstrecha community.",
+    "links": [
+      {
+        "type": "telegram",
+        "link": "https://t.me/vstrecha"
+      },
+      {
+        "type": "custom",
+        "link": "https://vstrecha.example",
+        "description": "Official website"
+      }
+    ],
+    "city_ids": [
+      "{{city_id}}"
+    ],
+    "status": "open"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  # Update brand
+  
+  Partially updates a brand owned by the authenticated user. Only the sent, non-null fields change; `title` and `slug` cannot be changed.
+  
+  `links` and `city_ids` replace the whole existing set (send an empty array to clear it).
+  
+  Owners switch the status between `open` and `closed`. `banned` is admin-only: sending it answers 422, and so does any status change of a brand an administrator has banned.
+  
+  Auth: Bearer token (`{{access_token}}`).
+  
+  ## Parameters
+  - `slug` (path, required): Brand slug.
+  
+  ## Responses
+  - **200**: Brand id and status after the update
+  - **401**: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  - **403**: Access denied: the brand belongs to another user.
+  - **404**: No brand has this slug
+  - **422**: Validation failed (body is ValidationErrorResponse) or an unknown city id or a forbidden status change
+}
+
+example {
+  name: 200 OK
+  description: Brand id and status after the update
+  
+  request: {
+    url: {{base_url}}/api/v1/brands/vstrecha
+    method: PATCH
+    mode: json
+    body:json: {
+      {
+        "description": "Meetups, talks and workshops for the Vstrecha community.",
+        "links": [
+          {
+            "type": "telegram",
+            "link": "https://t.me/vstrecha"
+          },
+          {
+            "type": "custom",
+            "link": "https://vstrecha.example",
+            "description": "Official website"
+          }
+        ],
+        "city_ids": [
+          "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+        ],
+        "status": "open"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 200
+      text: OK
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "id": "01M1E6JK808Q6NRCF9Y6XARYJN",
+          "status": "open"
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Unauthorized (ErrorResponse)
+  description: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  
+  request: {
+    url: {{base_url}}/api/v1/brands/vstrecha
+    method: PATCH
+    mode: json
+    body:json: {
+      {
+        "description": "Meetups, talks and workshops for the Vstrecha community.",
+        "links": [
+          {
+            "type": "telegram",
+            "link": "https://t.me/vstrecha"
+          },
+          {
+            "type": "custom",
+            "link": "https://vstrecha.example",
+            "description": "Official website"
+          }
+        ],
+        "city_ids": [
+          "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+        ],
+        "status": "open"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Unauthorized (AuthErrorResponse)
+  description: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  
+  request: {
+    url: {{base_url}}/api/v1/brands/vstrecha
+    method: PATCH
+    mode: json
+    body:json: {
+      {
+        "description": "Meetups, talks and workshops for the Vstrecha community.",
+        "links": [
+          {
+            "type": "telegram",
+            "link": "https://t.me/vstrecha"
+          },
+          {
+            "type": "custom",
+            "link": "https://vstrecha.example",
+            "description": "Official website"
+          }
+        ],
+        "city_ids": [
+          "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+        ],
+        "status": "open"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "code": 401,
+          "message": "Invalid JWT Token"
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 403 Forbidden
+  description: Access denied: the brand belongs to another user.
+  
+  request: {
+    url: {{base_url}}/api/v1/brands/vstrecha
+    method: PATCH
+    mode: json
+    body:json: {
+      {
+        "description": "Meetups, talks and workshops for the Vstrecha community.",
+        "links": [
+          {
+            "type": "telegram",
+            "link": "https://t.me/vstrecha"
+          },
+          {
+            "type": "custom",
+            "link": "https://vstrecha.example",
+            "description": "Official website"
+          }
+        ],
+        "city_ids": [
+          "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+        ],
+        "status": "open"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 403
+      text: Forbidden
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 404 Not Found
+  description: No brand has this slug
+  
+  request: {
+    url: {{base_url}}/api/v1/brands/vstrecha
+    method: PATCH
+    mode: json
+    body:json: {
+      {
+        "description": "Meetups, talks and workshops for the Vstrecha community.",
+        "links": [
+          {
+            "type": "telegram",
+            "link": "https://t.me/vstrecha"
+          },
+          {
+            "type": "custom",
+            "link": "https://vstrecha.example",
+            "description": "Official website"
+          }
+        ],
+        "city_ids": [
+          "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+        ],
+        "status": "open"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 404
+      text: Not Found
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ValidationErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse) or an unknown city id or a forbidden status change
+  
+  request: {
+    url: {{base_url}}/api/v1/brands/vstrecha
+    method: PATCH
+    mode: json
+    body:json: {
+      {
+        "description": "Meetups, talks and workshops for the Vstrecha community.",
+        "links": [
+          {
+            "type": "telegram",
+            "link": "https://t.me/vstrecha"
+          },
+          {
+            "type": "custom",
+            "link": "https://vstrecha.example",
+            "description": "Official website"
+          }
+        ],
+        "city_ids": [
+          "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+        ],
+        "status": "open"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Validation failed",
+          "errors": {
+            "slug": [
+              "This value is too short. It should have 3 characters or more."
+            ]
+          }
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse) or an unknown city id or a forbidden status change
+  
+  request: {
+    url: {{base_url}}/api/v1/brands/vstrecha
+    method: PATCH
+    mode: json
+    body:json: {
+      {
+        "description": "Meetups, talks and workshops for the Vstrecha community.",
+        "links": [
+          {
+            "type": "telegram",
+            "link": "https://t.me/vstrecha"
+          },
+          {
+            "type": "custom",
+            "link": "https://vstrecha.example",
+            "description": "Official website"
+          }
+        ],
+        "city_ids": [
+          "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+        ],
+        "status": "open"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}

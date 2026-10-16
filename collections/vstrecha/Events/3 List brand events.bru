@@ -1,0 +1,178 @@
+meta {
+  name: List brand events
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/v1/brands/:brandId/events
+  body: none
+  auth: none
+}
+
+params:query {
+  limit: 20
+  ~after: {{event_id}}
+  ~before: {{event_id}}
+}
+
+params:path {
+  brandId: {{brand_id}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  # List brand events
+  
+  Returns the events of a brand, newest first, with cursor pagination. No token needed. The brand is addressed by its id (ULID), not by its slug.
+  
+  A brand without events (or with an id that matches no brand) yields an empty list. The brand status is not checked, so events of `closed` and `banned` brands are listed too.
+  
+  Paging: send `meta.end_cursor` as `after` to get the next page, `meta.start_cursor` as `before` to get the previous one. `limit` is capped at 100.
+  
+  Auth: none (public endpoint).
+  
+  ## Parameters
+  - `brandId` (path, required): Brand id (ULID), not the slug.
+  - `limit` (query): Page size, 1 to 100.
+  - `after` (query): Cursor: return events older than this event id (next page). Ignored when `before` is also sent.
+  - `before` (query): Cursor: return events newer than this event id (previous page).
+  
+  ## Responses
+  - **200**: Page of events with their occurrences and categories
+  - **400**: Malformed `after`/`before` cursor or non-positive `limit`
+  - **404**: The brand id is not a valid ULID
+}
+
+example {
+  name: 200 OK
+  description: Page of events with their occurrences and categories
+  
+  request: {
+    url: {{base_url}}/api/v1/brands/01M1E6JK808Q6NRCF9Y6XARYJN/events?limit=20
+    method: GET
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 200
+      text: OK
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "events": [
+            {
+              "id": "01M25SWGR0T59VD0WQSJAC843V",
+              "title": "Vstrecha Meetup #1",
+              "description": "The first Vstrecha community meetup: talks, demos and networking.",
+              "created_at": "2026-09-10T14:00:00+00:00",
+              "occurrences": [
+                {
+                  "id": "01M25VKEJ0JK99CRNS2K1CK458",
+                  "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+                  "latitude": 49.8047,
+                  "longitude": 73.1094,
+                  "start_at": "2026-11-20T18:00:00+05:00",
+                  "city": {
+                    "id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+                    "name": "Karaganda",
+                    "country_id": "01KYY5CK00GTE0WPQK05CWNT13",
+                    "country_name": "Kazakhstan"
+                  }
+                }
+              ],
+              "categories": [
+                {
+                  "id": "01M02MP3G0HKRQ3QE56KZ93XDS",
+                  "name": "Meetups",
+                  "slug": "meetups"
+                }
+              ]
+            }
+          ],
+          "meta": {
+            "has_next_page": false,
+            "has_previous_page": false,
+            "start_cursor": "01M25SWGR0T59VD0WQSJAC843V",
+            "end_cursor": "01M25SWGR0T59VD0WQSJAC843V"
+          }
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 400 Bad Request
+  description: Malformed `after`/`before` cursor or non-positive `limit`
+  
+  request: {
+    url: {{base_url}}/api/v1/brands/01M1E6JK808Q6NRCF9Y6XARYJN/events?limit=20
+    method: GET
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 400
+      text: Bad Request
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 404 Not Found
+  description: The brand id is not a valid ULID
+  
+  request: {
+    url: {{base_url}}/api/v1/brands/01M1E6JK808Q6NRCF9Y6XARYJN/events?limit=20
+    method: GET
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 404
+      text: Not Found
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}

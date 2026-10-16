@@ -1,0 +1,128 @@
+meta {
+  name: Search events by city
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}/api/v1/events
+  body: none
+  auth: none
+}
+
+params:query {
+  city_ids[]: {{city_id}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  # Search events by city
+  
+  Returns the events that have at least one occurrence in the requested cities, newest event first. No token needed. Each event carries only its occurrences that take place in the requested cities.
+  
+  The cities are sent as a bracket array: `city_ids[]=A&city_ids[]=B`. A scalar `city_ids=A` or a comma-separated list answers 400, and so does a malformed city id. Without `city_ids` (or with an empty list) the answer is an empty list, and a well-formed id of an unknown city simply matches nothing. The list is not paginated.
+  
+  Auth: none (public endpoint).
+  
+  ## Parameters
+  - `city_ids[]` (query, required): City ids; events with at least one occurrence in these cities are returned. Repeat the parameter once per city.
+  
+  ## Responses
+  - **200**: Events with the occurrences in the requested cities
+  - **400**: city_ids is not an array or contains a malformed id ("Invalid city id.")
+}
+
+example {
+  name: 200 OK
+  description: Events with the occurrences in the requested cities
+  
+  request: {
+    url: {{base_url}}/api/v1/events?city_ids[]=01KYY5NQZ0VCSXPBX3ZX8DXDPX
+    method: GET
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 200
+      text: OK
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "events": [
+            {
+              "id": "01M25SWGR0T59VD0WQSJAC843V",
+              "title": "Vstrecha Meetup #1",
+              "description": "The first Vstrecha community meetup: talks, demos and networking.",
+              "created_at": "2026-09-10T14:00:00+00:00",
+              "occurrences": [
+                {
+                  "id": "01M25VKEJ0JK99CRNS2K1CK458",
+                  "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+                  "latitude": 49.8047,
+                  "longitude": 73.1094,
+                  "start_at": "2026-11-20T18:00:00+05:00",
+                  "city": {
+                    "id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+                    "name": "Karaganda",
+                    "country_id": "01KYY5CK00GTE0WPQK05CWNT13",
+                    "country_name": "Kazakhstan"
+                  }
+                }
+              ],
+              "categories": [
+                {
+                  "id": "01M02MP3G0HKRQ3QE56KZ93XDS",
+                  "name": "Meetups",
+                  "slug": "meetups"
+                }
+              ]
+            }
+          ]
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 400 Bad Request
+  description: city_ids is not an array or contains a malformed id ("Invalid city id.")
+  
+  request: {
+    url: {{base_url}}/api/v1/events?city_ids[]=01KYY5NQZ0VCSXPBX3ZX8DXDPX
+    method: GET
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 400
+      text: Bad Request
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}

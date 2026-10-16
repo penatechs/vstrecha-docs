@@ -1,0 +1,201 @@
+meta {
+  name: Sign in (admin)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/api/v1/sign-in
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{admin_email}}",
+    "password": "{{admin_password}}"
+  }
+}
+
+vars:post-response {
+  admin_access_token: res.body.access_token
+  admin_refresh_token: res.body.refresh_token
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  # Sign in (admin)
+  
+  Same endpoint as "Sign in", but with the administrator credentials; the token is stored in `admin_access_token` and used by the admin requests. Make a user an admin first with the `PromoteUserToAdminCommand` console command.
+
+Exchanges email and password for an access/refresh token pair.
+  
+  An unknown email and a wrong password get the same answer (401 "Invalid credentials."), so the endpoint does not reveal which emails are registered.
+  
+  Auth: none (public endpoint).
+  
+  ## Responses
+  - **200**: Access and refresh token pair
+  - **401**: Unknown email or wrong password ("Invalid credentials.")
+  - **422**: Validation failed (body is ValidationErrorResponse)
+}
+
+example {
+  name: 200 OK
+  description: Access and refresh token pair
+  
+  request: {
+    url: {{base_url}}/api/v1/sign-in
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "email": "ivan@vstrecha.example",
+        "password": "Str0ng-Passw0rd"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 200
+      text: OK
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3ODgyNTMyMDAsImV4cCI6MTc4ODI1NjgwMCwicm9sZXMiOlsiUk9MRV9VU0VSIl0sInVzZXJuYW1lIjoiaXZhbkB2c3RyZWNoYS5leGFtcGxlIn0.fjKfjbJMR8ya3B3VFW6VXh8hkoUInYOKJHPF0W_wNYx-Mp-NskxHzJrcHdUVbpVeHyGShQidg4okc8XRb_A1jA",
+          "refresh_token": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Unauthorized
+  description: Unknown email or wrong password ("Invalid credentials.")
+  
+  request: {
+    url: {{base_url}}/api/v1/sign-in
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "email": "ivan@vstrecha.example",
+        "password": "Str0ng-Passw0rd"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ValidationErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse)
+  
+  request: {
+    url: {{base_url}}/api/v1/sign-in
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "email": "ivan@vstrecha.example",
+        "password": "Str0ng-Passw0rd"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Validation failed",
+          "errors": {
+            "slug": [
+              "This value is too short. It should have 3 characters or more."
+            ]
+          }
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse)
+  
+  request: {
+    url: {{base_url}}/api/v1/sign-in
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "email": "ivan@vstrecha.example",
+        "password": "Str0ng-Passw0rd"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}

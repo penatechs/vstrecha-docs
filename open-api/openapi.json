@@ -1,0 +1,2154 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Vstrecha",
+        "description": "JSON API endpoints for events, occurrences, meetings timeline",
+        "version": "0.0.1"
+    },
+    "paths": {
+        "/api/v1/brands": {
+            "get": {
+                "tags": [
+                    "Brands"
+                ],
+                "summary": "List my brands",
+                "description": "Returns the brands owned by the authenticated user, newest first.\n\nUnlike `GET /brands/{slug}` the list contains brands of every status: `open`, `closed` and `banned`.",
+                "operationId": "viewMyBrands",
+                "responses": {
+                    "200": {
+                        "description": "Brands owned by the authenticated user",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ViewMyBrandsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/AuthErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Brands"
+                ],
+                "summary": "Open brand",
+                "description": "Creates a brand owned by the authenticated user. A new brand always has status `open`.\n\nThe slug is unique and cannot be changed later; every id in `city_ids` must belong to an existing city.",
+                "operationId": "openBrand",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OpenBrandRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Brand opened",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OpenBrandResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed (body is ValidationErrorResponse) or the slug is already taken (\"Slug ... already taken\") or a city id does not exist (\"Invalid city id provided: ...\")",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ValidationErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/AuthErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied: the user is not allowed to open brands.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/brands/{brandId}/events": {
+            "get": {
+                "tags": [
+                    "Events"
+                ],
+                "summary": "List brand events",
+                "description": "Returns the events of a brand, newest first, with cursor pagination. No token needed. The brand is addressed by its id (ULID), not by its slug.\n\nA brand without events (or with an id that matches no brand) yields an empty list. The brand status is not checked, so events of `closed` and `banned` brands are listed too.\n\nPaging: send `meta.end_cursor` as `after` to get the next page, `meta.start_cursor` as `before` to get the previous one. `limit` is capped at 100.",
+                "operationId": "viewBrandEvents",
+                "parameters": [
+                    {
+                        "name": "brandId",
+                        "in": "path",
+                        "description": "Brand id (ULID), not the slug.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "ulid",
+                            "example": "01M1E6JK808Q6NRCF9Y6XARYJN"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Page size, 1 to 100.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 20,
+                            "default": 20,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "after",
+                        "in": "query",
+                        "description": "Cursor: return events older than this event id (next page). Ignored when `before` is also sent.",
+                        "schema": {
+                            "type": "string",
+                            "format": "ulid",
+                            "example": "01M25SWGR0T59VD0WQSJAC843V"
+                        }
+                    },
+                    {
+                        "name": "before",
+                        "in": "query",
+                        "description": "Cursor: return events newer than this event id (previous page).",
+                        "schema": {
+                            "type": "string",
+                            "format": "ulid",
+                            "example": "01M25SWGR0T59VD0WQSJAC843V"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Page of events with their occurrences and categories",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ViewEventsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Malformed `after`/`before` cursor or non-positive `limit`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The brand id is not a valid ULID",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Open event",
+                "description": "Publishes an event for a brand owned by the authenticated user. The brand is addressed by its id (ULID), not by its slug.\n\nThe event is created without occurrences: schedule them with `POST /events/{eventId}/occurrences`. The `occurrences` field of the body is accepted for forward compatibility but not processed yet.\n\nAnswers 404 for a malformed brand id and 403 when the brand does not exist or belongs to another user.",
+                "operationId": "openEvent",
+                "parameters": [
+                    {
+                        "name": "brandId",
+                        "in": "path",
+                        "description": "Brand id (ULID), not the slug.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "ulid",
+                            "example": "01M1E6JK808Q6NRCF9Y6XARYJN"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OpenEventRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Event published",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OpenEventResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed (body is ValidationErrorResponse) or an unknown category id (\"Category ... not found\")",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ValidationErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/AuthErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied: the brand does not exist or is not owned by the user.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The brand id is not a valid ULID",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "A dependent service (brand ownership check) is temporarily unavailable; retry later.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/token/refresh": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Refresh token",
+                "description": "Exchanges a refresh token for a new access/refresh token pair.\n\nRefresh tokens are single-use: the token from the request is revoked on success, so store the new one. Reusing an already-used token gives 401.",
+                "operationId": "refreshToken",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RefreshTokenRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "New access and refresh token pair",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RefreshTokenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed (body is ValidationErrorResponse)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ValidationErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Refresh token is unknown, expired or already used (\"Invalid or expired refresh token.\")",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/events/{eventId}/occurrences": {
+            "post": {
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Schedule occurrences",
+                "description": "Adds one or more occurrences (concrete time and place) to a published event whose brand is owned by the authenticated user. The occurrences are created all together or not at all.\n\nAn occurrence must still be visible when created: its `visibility_buffer` (or `start_at` when there is no buffer) must not be in the past. Every `city_id` must belong to an existing city.",
+                "operationId": "scheduleOccurrence",
+                "parameters": [
+                    {
+                        "name": "eventId",
+                        "in": "path",
+                        "description": "Event id (ULID).",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "ulid",
+                            "example": "01M25SWGR0T59VD0WQSJAC843V"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ScheduleOccurrenceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Occurrences created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ScheduleOccurrencesResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed (body is ValidationErrorResponse) or invalid coordinates, an occurrence already over, or an unknown city id (\"Invalid city requested: ...\")",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ValidationErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/AuthErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied: the event belongs to another user's brand.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No event has this id, or the id is not a valid ULID (\"Event ... not found.\")",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "A dependent service (brand ownership check) is temporarily unavailable; retry later.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/sign-in": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Sign in",
+                "description": "Exchanges email and password for an access/refresh token pair.\n\nAn unknown email and a wrong password get the same answer (401 \"Invalid credentials.\"), so the endpoint does not reveal which emails are registered.",
+                "operationId": "signIn",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignInRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Access and refresh token pair",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SignInResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed (body is ValidationErrorResponse)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ValidationErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unknown email or wrong password (\"Invalid credentials.\")",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/sign-up": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Sign up",
+                "description": "Registers a user by email and signs them in right away: the response already contains an access/refresh token pair.\n\nThe email must not be registered yet.",
+                "operationId": "signUp",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignUpRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "User registered and signed in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SignUpResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed (body is ValidationErrorResponse) or the email is already registered (\"Email ... already taken\")",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ValidationErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/brands/{slug}": {
+            "get": {
+                "tags": [
+                    "Brands"
+                ],
+                "summary": "View brand",
+                "description": "Returns a publicly available brand by its slug. No token needed.\n\nOnly `open` brands are available: a `closed` or `banned` brand answers 422, a slug that matches no brand answers 404.",
+                "operationId": "viewBrand",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "description": "Brand slug.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "vstrecha"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Brand details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Brand"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No brand has this slug (\"Brand ... not found.\")",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The brand exists but is not open, so it is not publicly available (\"Brand ... is not available.\")",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Brands"
+                ],
+                "summary": "Update brand",
+                "description": "Partially updates a brand owned by the authenticated user. Only the sent, non-null fields change; `title` and `slug` cannot be changed.\n\n`links` and `city_ids` replace the whole existing set (send an empty array to clear it).\n\nOwners switch the status between `open` and `closed`. `banned` is admin-only: sending it answers 422, and so does any status change of a brand an administrator has banned.",
+                "operationId": "updateBrand",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "description": "Brand slug.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "vstrecha"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateBrandRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Brand id and status after the update",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BrandStatusResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed (body is ValidationErrorResponse) or an unknown city id or a forbidden status change",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ValidationErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/AuthErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied: the brand belongs to another user.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No brand has this slug",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/categories": {
+            "get": {
+                "tags": [
+                    "Categories"
+                ],
+                "summary": "List categories",
+                "description": "Returns all active categories ordered by name. No token needed. Deactivated categories are not listed.",
+                "operationId": "viewCategories",
+                "responses": {
+                    "200": {
+                        "description": "Active categories",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ViewCategoriesResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/countries": {
+            "get": {
+                "tags": [
+                    "Locations"
+                ],
+                "summary": "List countries",
+                "description": "Returns all countries, each with all its cities, ordered by name. No token needed. The list is not paginated.",
+                "operationId": "viewCountries",
+                "responses": {
+                    "200": {
+                        "description": "Countries with their cities",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ViewCountriesResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/events": {
+            "get": {
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Search events by city",
+                "description": "Returns the events that have at least one occurrence in the requested cities, newest event first. No token needed. Each event carries only its occurrences that take place in the requested cities.\n\nThe cities are sent as a bracket array: `city_ids[]=A&city_ids[]=B`. A scalar `city_ids=A` or a comma-separated list answers 400, and so does a malformed city id. Without `city_ids` (or with an empty list) the answer is an empty list, and a well-formed id of an unknown city simply matches nothing. The list is not paginated.",
+                "operationId": "viewEventsByCity",
+                "parameters": [
+                    {
+                        "name": "city_ids[]",
+                        "in": "query",
+                        "description": "City ids; events with at least one occurrence in these cities are returned. Repeat the parameter once per city.",
+                        "required": true,
+                        "style": "form",
+                        "explode": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "format": "ulid"
+                            },
+                            "example": [
+                                "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Events with the occurrences in the requested cities",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ViewEventsByCityResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "city_ids is not an array or contains a malformed id (\"Invalid city id.\")",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/me": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "View profile",
+                "description": "Returns the profile of the user the access token belongs to.",
+                "operationId": "viewProfile",
+                "responses": {
+                    "200": {
+                        "description": "Profile of the authenticated user",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ViewProfileResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/AuthErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "BrandLinkRequest": {
+                "required": [
+                    "type",
+                    "link"
+                ],
+                "properties": {
+                    "type": {
+                        "description": "Kind of the link.",
+                        "type": "string",
+                        "example": "telegram",
+                        "enum": [
+                            "x",
+                            "vk",
+                            "custom",
+                            "telegram",
+                            "facebook",
+                            "instagram"
+                        ]
+                    },
+                    "link": {
+                        "description": "Link URL.",
+                        "type": "string",
+                        "format": "uri",
+                        "example": "https://t.me/vstrecha",
+                        "maxLength": 2048
+                    },
+                    "description": {
+                        "description": "Free-text label; required (non-blank) when type is \"custom\", optional for the other types.",
+                        "type": "string",
+                        "example": null,
+                        "nullable": true,
+                        "default": null,
+                        "maxLength": 255
+                    }
+                },
+                "type": "object"
+            },
+            "OpenBrandRequest": {
+                "required": [
+                    "slug",
+                    "title",
+                    "description"
+                ],
+                "properties": {
+                    "slug": {
+                        "description": "Short unique brand name used in URLs: lowercase latin letters and digits separated by single hyphens. Cannot be changed later; a taken slug is rejected with 422.",
+                        "type": "string",
+                        "pattern": "[a-z0-9]+(?:-[a-z0-9]+)*",
+                        "example": "vstrecha",
+                        "maxLength": 150,
+                        "minLength": 3
+                    },
+                    "title": {
+                        "description": "Brand display name. Cannot be changed later.",
+                        "type": "string",
+                        "example": "Vstrecha",
+                        "maxLength": 150,
+                        "minLength": 3
+                    },
+                    "description": {
+                        "description": "Brand description.",
+                        "type": "string",
+                        "example": "Meetups, talks and workshops for the Vstrecha community.",
+                        "maxLength": 500,
+                        "minLength": 3
+                    },
+                    "links": {
+                        "description": "External links of the brand; omitted means no links.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BrandLinkRequest"
+                        },
+                        "example": [
+                            {
+                                "type": "telegram",
+                                "link": "https://t.me/vstrecha"
+                            },
+                            {
+                                "type": "custom",
+                                "link": "https://vstrecha.example",
+                                "description": "Official website"
+                            }
+                        ],
+                        "default": [],
+                        "maxItems": 10
+                    },
+                    "city_ids": {
+                        "description": "IDs of cities the brand operates in; omitted means none. An unknown city id is rejected with 422.",
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "ulid"
+                        },
+                        "example": [
+                            "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+                        ],
+                        "default": [],
+                        "maxItems": 20
+                    }
+                },
+                "type": "object"
+            },
+            "OccurrenceRequest": {
+                "required": [
+                    "address",
+                    "city_id",
+                    "latitude",
+                    "longitude",
+                    "start_at"
+                ],
+                "properties": {
+                    "address": {
+                        "description": "Human-readable address.",
+                        "type": "string",
+                        "example": "Bukhar-Zhyrau Ave 53, Karaganda"
+                    },
+                    "city_id": {
+                        "description": "Id of the city the occurrence takes place in. An unknown city is rejected with 422.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+                    },
+                    "latitude": {
+                        "description": "Latitude in decimal degrees",
+                        "type": "number",
+                        "format": "float",
+                        "example": 49.8047,
+                        "maximum": 90,
+                        "minimum": -90
+                    },
+                    "longitude": {
+                        "description": "Longitude in decimal degrees",
+                        "type": "number",
+                        "format": "float",
+                        "example": 73.1094,
+                        "maximum": 180,
+                        "minimum": -180
+                    },
+                    "start_at": {
+                        "description": "When the occurrence starts: RFC 3339 datetime with an explicit UTC offset. Must not be in the past, unless visibility_buffer is still in the future.",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-11-20T18:00:00+05:00"
+                    },
+                    "visibility_buffer": {
+                        "description": "Until when the occurrence stays visible, RFC 3339 with an explicit UTC offset; must be >= start_at. When omitted, the occurrence is visible until start_at. It must be in the future at creation time, otherwise 422.",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-11-20T21:00:00+05:00",
+                        "nullable": true,
+                        "default": null
+                    }
+                },
+                "type": "object"
+            },
+            "OpenEventRequest": {
+                "required": [
+                    "title",
+                    "description"
+                ],
+                "properties": {
+                    "title": {
+                        "description": "Event title.",
+                        "type": "string",
+                        "example": "Vstrecha Meetup #1"
+                    },
+                    "description": {
+                        "description": "Event description.",
+                        "type": "string",
+                        "example": "The first Vstrecha community meetup: talks, demos and networking."
+                    },
+                    "occurrences": {
+                        "description": "Not processed yet: no occurrences are created from this field. Schedule them with POST /events/{eventId}/occurrences.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OccurrenceRequest"
+                        },
+                        "example": null,
+                        "nullable": true,
+                        "deprecated": true,
+                        "default": null
+                    },
+                    "category_ids": {
+                        "description": "IDs of categories this event belongs to; omitted means none. An unknown category id is rejected with 422.",
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "ulid"
+                        },
+                        "example": [
+                            "01M02MP3G0HKRQ3QE56KZ93XDS"
+                        ],
+                        "default": []
+                    }
+                },
+                "type": "object"
+            },
+            "RefreshTokenRequest": {
+                "required": [
+                    "refresh_token"
+                ],
+                "properties": {
+                    "refresh_token": {
+                        "description": "Refresh token obtained from sign-up, sign-in or a previous refresh.",
+                        "type": "string",
+                        "example": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+                    }
+                },
+                "type": "object"
+            },
+            "ScheduleOccurrenceRequest": {
+                "required": [
+                    "occurrences"
+                ],
+                "properties": {
+                    "occurrences": {
+                        "description": "Occurrences to add; at least one. They are created all together or not at all.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OccurrenceRequest"
+                        },
+                        "example": [
+                            {
+                                "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+                                "city_id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+                                "latitude": 49.8047,
+                                "longitude": 73.1094,
+                                "start_at": "2026-11-20T18:00:00+05:00",
+                                "visibility_buffer": "2026-11-20T21:00:00+05:00"
+                            }
+                        ],
+                        "minItems": 1
+                    }
+                },
+                "type": "object"
+            },
+            "SignInRequest": {
+                "required": [
+                    "email",
+                    "password"
+                ],
+                "properties": {
+                    "email": {
+                        "description": "Email the account was registered with.",
+                        "type": "string",
+                        "format": "email",
+                        "example": "ivan@vstrecha.example"
+                    },
+                    "password": {
+                        "description": "Account password.",
+                        "type": "string",
+                        "format": "password",
+                        "example": "Str0ng-Passw0rd"
+                    }
+                },
+                "type": "object"
+            },
+            "SignUpRequest": {
+                "required": [
+                    "name",
+                    "email",
+                    "password"
+                ],
+                "properties": {
+                    "name": {
+                        "description": "Display name.",
+                        "type": "string",
+                        "example": "Ivan Ivanov",
+                        "maxLength": 100,
+                        "minLength": 2
+                    },
+                    "email": {
+                        "description": "Login email; must not be registered yet.",
+                        "type": "string",
+                        "format": "email",
+                        "example": "ivan@vstrecha.example"
+                    },
+                    "password": {
+                        "description": "Account password.",
+                        "type": "string",
+                        "format": "password",
+                        "example": "Str0ng-Passw0rd",
+                        "maxLength": 255,
+                        "minLength": 8
+                    }
+                },
+                "type": "object"
+            },
+            "UpdateBrandRequest": {
+                "properties": {
+                    "description": {
+                        "description": "New brand description; null or omitted keeps the current one. title and slug cannot be changed.",
+                        "type": "string",
+                        "example": "Meetups, talks and workshops for the Vstrecha community.",
+                        "nullable": true,
+                        "default": null,
+                        "maxLength": 500,
+                        "minLength": 3
+                    },
+                    "links": {
+                        "description": "Replaces ALL links of the brand; omitted or null keeps the current ones, an empty array removes them all.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BrandLinkRequest"
+                        },
+                        "example": [
+                            {
+                                "type": "telegram",
+                                "link": "https://t.me/vstrecha"
+                            },
+                            {
+                                "type": "custom",
+                                "link": "https://vstrecha.example",
+                                "description": "Official website"
+                            }
+                        ],
+                        "nullable": true,
+                        "default": null,
+                        "maxItems": 10
+                    },
+                    "city_ids": {
+                        "description": "Replaces ALL cities of the brand; omitted or null keeps the current ones, an empty array removes them all. An unknown city id is rejected with 422.",
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "ulid"
+                        },
+                        "example": [
+                            "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+                        ],
+                        "nullable": true,
+                        "default": null,
+                        "maxItems": 20
+                    },
+                    "status": {
+                        "description": "New status; null or omitted keeps the current one. Owners may only toggle between \"open\" and \"closed\". The value \"banned\" passes request validation but is always rejected with 422 (only admins ban brands), and a banned brand cannot be opened or closed by its owner (422).",
+                        "type": "string",
+                        "example": "open",
+                        "nullable": true,
+                        "default": null,
+                        "enum": [
+                            "open",
+                            "closed",
+                            "banned"
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "BrandLink": {
+                "description": "External link of a brand.",
+                "required": [
+                    "type",
+                    "link",
+                    "description"
+                ],
+                "properties": {
+                    "type": {
+                        "description": "Kind of the link.",
+                        "type": "string",
+                        "example": "telegram",
+                        "enum": "App\\Subdomain\\BrandManagement\\Brands\\Domain\\Brand\\BrandLinkType"
+                    },
+                    "link": {
+                        "description": "Link URL.",
+                        "type": "string",
+                        "format": "uri",
+                        "example": "https://t.me/vstrecha"
+                    },
+                    "description": {
+                        "description": "Free-text label; always set for type \"custom\", usually null for the other types.",
+                        "type": "string",
+                        "example": null,
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "City": {
+                "description": "City a brand operates in or an occurrence takes place in.",
+                "required": [
+                    "id",
+                    "name",
+                    "country_id",
+                    "country_name"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "City identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+                    },
+                    "name": {
+                        "description": "City name.",
+                        "type": "string",
+                        "example": "Karaganda"
+                    },
+                    "country_id": {
+                        "description": "Identifier of the country the city belongs to.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01KYY5CK00GTE0WPQK05CWNT13"
+                    },
+                    "country_name": {
+                        "description": "Name of the country the city belongs to.",
+                        "type": "string",
+                        "example": "Kazakhstan"
+                    }
+                },
+                "type": "object"
+            },
+            "Brand": {
+                "description": "Brand (a business that publishes events).",
+                "required": [
+                    "id",
+                    "title",
+                    "slug",
+                    "description",
+                    "created_at",
+                    "status",
+                    "links",
+                    "cities"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Brand identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01M1E6JK808Q6NRCF9Y6XARYJN"
+                    },
+                    "title": {
+                        "description": "Brand display name.",
+                        "type": "string",
+                        "example": "Vstrecha"
+                    },
+                    "slug": {
+                        "description": "Unique URL-friendly brand name; never changes after the brand is opened.",
+                        "type": "string",
+                        "example": "vstrecha"
+                    },
+                    "description": {
+                        "description": "Brand description.",
+                        "type": "string",
+                        "example": "Meetups, talks and workshops for the Vstrecha community."
+                    },
+                    "created_at": {
+                        "description": "When the brand was opened.",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-09-01T10:00:00+00:00"
+                    },
+                    "status": {
+                        "description": "Brand moderation status. Only \"open\" brands are visible through GET /brands/{slug}.",
+                        "type": "string",
+                        "example": "open",
+                        "enum": "App\\Subdomain\\BrandManagement\\Brands\\Domain\\Brand\\BrandStatus"
+                    },
+                    "links": {
+                        "description": "External links of the brand; empty array when there are none.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BrandLink"
+                        },
+                        "example": [
+                            {
+                                "type": "telegram",
+                                "link": "https://t.me/vstrecha",
+                                "description": null
+                            },
+                            {
+                                "type": "custom",
+                                "link": "https://vstrecha.example",
+                                "description": "Official website"
+                            }
+                        ]
+                    },
+                    "cities": {
+                        "description": "Cities the brand operates in, ordered by country and city name; empty array when there are none.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/City"
+                        },
+                        "example": [
+                            {
+                                "id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+                                "name": "Karaganda",
+                                "country_id": "01KYY5CK00GTE0WPQK05CWNT13",
+                                "country_name": "Kazakhstan"
+                            }
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "ViewMyBrandsResponse": {
+                "description": "Brands owned by the authenticated user.",
+                "required": [
+                    "brands"
+                ],
+                "properties": {
+                    "brands": {
+                        "description": "Brands owned by the user, newest first; empty array when the user has none. Includes closed and banned brands.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Brand"
+                        },
+                        "example": [
+                            {
+                                "id": "01M1E6JK808Q6NRCF9Y6XARYJN",
+                                "title": "Vstrecha",
+                                "slug": "vstrecha",
+                                "description": "Meetups, talks and workshops for the Vstrecha community.",
+                                "created_at": "2026-09-01T10:00:00+00:00",
+                                "status": "open",
+                                "links": [
+                                    {
+                                        "type": "telegram",
+                                        "link": "https://t.me/vstrecha",
+                                        "description": null
+                                    },
+                                    {
+                                        "type": "custom",
+                                        "link": "https://vstrecha.example",
+                                        "description": "Official website"
+                                    }
+                                ],
+                                "cities": [
+                                    {
+                                        "id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+                                        "name": "Karaganda",
+                                        "country_id": "01KYY5CK00GTE0WPQK05CWNT13",
+                                        "country_name": "Kazakhstan"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "ErrorResponse": {
+                "description": "Error body shared by every non-validation error of the API.",
+                "required": [
+                    "status",
+                    "message"
+                ],
+                "properties": {
+                    "status": {
+                        "description": "Always \"error\".",
+                        "type": "string",
+                        "example": "error",
+                        "enum": [
+                            "error"
+                        ]
+                    },
+                    "message": {
+                        "description": "Human-readable explanation.",
+                        "type": "string",
+                        "example": "Access denied."
+                    }
+                },
+                "type": "object"
+            },
+            "AuthErrorResponse": {
+                "description": "Body of a rejected access token (HTTP 401). Produced by the JWT authenticator, so it differs from ErrorResponse.",
+                "required": [
+                    "code",
+                    "message"
+                ],
+                "properties": {
+                    "code": {
+                        "description": "Always 401.",
+                        "type": "integer",
+                        "example": 401,
+                        "enum": [
+                            401
+                        ]
+                    },
+                    "message": {
+                        "description": "Why the token was rejected.",
+                        "type": "string",
+                        "example": "Invalid JWT Token"
+                    }
+                },
+                "type": "object"
+            },
+            "OpenBrandResponse": {
+                "required": [
+                    "id",
+                    "created_at"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Identifier of the created brand.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01M1E6JK808Q6NRCF9Y6XARYJN"
+                    },
+                    "created_at": {
+                        "description": "When the brand was opened.",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-09-01T10:00:00+00:00"
+                    }
+                },
+                "type": "object"
+            },
+            "ValidationErrorResponse": {
+                "description": "Body of a failed request validation (HTTP 422).",
+                "required": [
+                    "status",
+                    "message",
+                    "errors"
+                ],
+                "properties": {
+                    "status": {
+                        "description": "Always \"error\".",
+                        "type": "string",
+                        "example": "error",
+                        "enum": [
+                            "error"
+                        ]
+                    },
+                    "message": {
+                        "description": "Always \"Validation failed\".",
+                        "type": "string",
+                        "example": "Validation failed",
+                        "enum": [
+                            "Validation failed"
+                        ]
+                    },
+                    "errors": {
+                        "description": "Violation messages grouped by the snake_case path of the invalid field (nested fields look like `links[0].link`).",
+                        "type": "object",
+                        "example": {
+                            "slug": [
+                                "This value is too short. It should have 3 characters or more."
+                            ]
+                        },
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "Occurrence": {
+                "description": "Concrete scheduled time and place of an event.",
+                "required": [
+                    "id",
+                    "address",
+                    "latitude",
+                    "longitude",
+                    "start_at",
+                    "city"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Occurrence identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01M25VKEJ0JK99CRNS2K1CK458"
+                    },
+                    "address": {
+                        "description": "Human-readable address.",
+                        "type": "string",
+                        "example": "Bukhar-Zhyrau Ave 53, Karaganda"
+                    },
+                    "latitude": {
+                        "description": "Latitude in decimal degrees.",
+                        "type": "number",
+                        "format": "double",
+                        "example": 49.8047,
+                        "maximum": 90,
+                        "minimum": -90
+                    },
+                    "longitude": {
+                        "description": "Longitude in decimal degrees.",
+                        "type": "number",
+                        "format": "double",
+                        "example": 73.1094,
+                        "maximum": 180,
+                        "minimum": -180
+                    },
+                    "start_at": {
+                        "description": "When the occurrence starts (RFC 3339 with UTC offset).",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-11-20T18:00:00+05:00"
+                    },
+                    "city": {
+                        "$ref": "#/components/schemas/City"
+                    }
+                },
+                "type": "object"
+            },
+            "Category": {
+                "description": "Event category.",
+                "required": [
+                    "id",
+                    "name",
+                    "slug"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Category identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01M02MP3G0HKRQ3QE56KZ93XDS"
+                    },
+                    "name": {
+                        "description": "Human-readable category name.",
+                        "type": "string",
+                        "example": "Meetups"
+                    },
+                    "slug": {
+                        "description": "Unique URL-friendly category name.",
+                        "type": "string",
+                        "example": "meetups"
+                    }
+                },
+                "type": "object"
+            },
+            "Event": {
+                "description": "Event with its occurrences and categories.",
+                "required": [
+                    "id",
+                    "title",
+                    "description",
+                    "created_at",
+                    "occurrences",
+                    "categories"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Event identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01M25SWGR0T59VD0WQSJAC843V"
+                    },
+                    "title": {
+                        "description": "Event title.",
+                        "type": "string",
+                        "example": "Vstrecha Meetup #1"
+                    },
+                    "description": {
+                        "description": "Event description.",
+                        "type": "string",
+                        "example": "The first Vstrecha community meetup: talks, demos and networking."
+                    },
+                    "created_at": {
+                        "description": "When the event was published.",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-09-10T14:00:00+00:00"
+                    },
+                    "occurrences": {
+                        "description": "Occurrences of the event, ordered by start_at; empty array when none are scheduled yet. GET /events returns only the occurrences that take place in the requested cities.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Occurrence"
+                        },
+                        "example": [
+                            {
+                                "id": "01M25VKEJ0JK99CRNS2K1CK458",
+                                "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+                                "latitude": 49.8047,
+                                "longitude": 73.1094,
+                                "start_at": "2026-11-20T18:00:00+05:00",
+                                "city": {
+                                    "id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+                                    "name": "Karaganda",
+                                    "country_id": "01KYY5CK00GTE0WPQK05CWNT13",
+                                    "country_name": "Kazakhstan"
+                                }
+                            }
+                        ]
+                    },
+                    "categories": {
+                        "description": "Categories of the event, ordered by name; empty array when there are none.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Category"
+                        },
+                        "example": [
+                            {
+                                "id": "01M02MP3G0HKRQ3QE56KZ93XDS",
+                                "name": "Meetups",
+                                "slug": "meetups"
+                            }
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "PageInfo": {
+                "description": "Cursor pagination state of a list.",
+                "required": [
+                    "has_next_page",
+                    "has_previous_page",
+                    "start_cursor",
+                    "end_cursor"
+                ],
+                "properties": {
+                    "has_next_page": {
+                        "description": "Whether older events exist after end_cursor.",
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "has_previous_page": {
+                        "description": "Whether newer events exist before start_cursor.",
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "start_cursor": {
+                        "description": "Id of the first event of the page; pass it as `before` to get the previous page. null when the page is empty.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01M25SWGR0T59VD0WQSJAC843V",
+                        "nullable": true
+                    },
+                    "end_cursor": {
+                        "description": "Id of the last event of the page; pass it as `after` to get the next page. null when the page is empty.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01M25SWGR0T59VD0WQSJAC843V",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "ViewEventsResponse": {
+                "description": "Cursor-paginated events of a brand.",
+                "required": [
+                    "events",
+                    "meta"
+                ],
+                "properties": {
+                    "events": {
+                        "description": "Events of the page, newest first.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Event"
+                        },
+                        "example": [
+                            {
+                                "id": "01M25SWGR0T59VD0WQSJAC843V",
+                                "title": "Vstrecha Meetup #1",
+                                "description": "The first Vstrecha community meetup: talks, demos and networking.",
+                                "created_at": "2026-09-10T14:00:00+00:00",
+                                "occurrences": [
+                                    {
+                                        "id": "01M25VKEJ0JK99CRNS2K1CK458",
+                                        "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+                                        "latitude": 49.8047,
+                                        "longitude": 73.1094,
+                                        "start_at": "2026-11-20T18:00:00+05:00",
+                                        "city": {
+                                            "id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+                                            "name": "Karaganda",
+                                            "country_id": "01KYY5CK00GTE0WPQK05CWNT13",
+                                            "country_name": "Kazakhstan"
+                                        }
+                                    }
+                                ],
+                                "categories": [
+                                    {
+                                        "id": "01M02MP3G0HKRQ3QE56KZ93XDS",
+                                        "name": "Meetups",
+                                        "slug": "meetups"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/PageInfo"
+                    }
+                },
+                "type": "object"
+            },
+            "OpenEventResponse": {
+                "required": [
+                    "id",
+                    "created_at"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Identifier of the published event.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01M25SWGR0T59VD0WQSJAC843V"
+                    },
+                    "created_at": {
+                        "description": "When the event was published.",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-09-10T14:00:00+00:00"
+                    }
+                },
+                "type": "object"
+            },
+            "RefreshTokenResponse": {
+                "required": [
+                    "access_token",
+                    "refresh_token"
+                ],
+                "properties": {
+                    "access_token": {
+                        "description": "New JWT access token.",
+                        "type": "string",
+                        "example": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3ODgyNTMyMDAsImV4cCI6MTc4ODI1NjgwMCwicm9sZXMiOlsiUk9MRV9VU0VSIl0sInVzZXJuYW1lIjoiaXZhbkB2c3RyZWNoYS5leGFtcGxlIn0.fjKfjbJMR8ya3B3VFW6VXh8hkoUInYOKJHPF0W_wNYx-Mp-NskxHzJrcHdUVbpVeHyGShQidg4okc8XRb_A1jA"
+                    },
+                    "refresh_token": {
+                        "description": "New refresh token. The one sent in the request is revoked and can no longer be used.",
+                        "type": "string",
+                        "example": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+                    }
+                },
+                "type": "object"
+            },
+            "ScheduleOccurrencesResponse": {
+                "description": "Occurrences created for the event.",
+                "required": [
+                    "occurrence_ids"
+                ],
+                "properties": {
+                    "occurrence_ids": {
+                        "description": "Identifiers of the created occurrences, in the order of the request.",
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "ulid"
+                        },
+                        "example": [
+                            "01M25VKEJ0JK99CRNS2K1CK458"
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "SignInResponse": {
+                "required": [
+                    "access_token",
+                    "refresh_token"
+                ],
+                "properties": {
+                    "access_token": {
+                        "description": "JWT access token; send it as `Authorization: Bearer <token>`.",
+                        "type": "string",
+                        "example": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3ODgyNTMyMDAsImV4cCI6MTc4ODI1NjgwMCwicm9sZXMiOlsiUk9MRV9VU0VSIl0sInVzZXJuYW1lIjoiaXZhbkB2c3RyZWNoYS5leGFtcGxlIn0.fjKfjbJMR8ya3B3VFW6VXh8hkoUInYOKJHPF0W_wNYx-Mp-NskxHzJrcHdUVbpVeHyGShQidg4okc8XRb_A1jA"
+                    },
+                    "refresh_token": {
+                        "description": "Opaque single-use token for POST /token/refresh.",
+                        "type": "string",
+                        "example": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+                    }
+                },
+                "type": "object"
+            },
+            "SignUpResponse": {
+                "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "created_at",
+                    "access_token",
+                    "refresh_token"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "User identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01M1E34QM0PEAMNXVZRD993KF1"
+                    },
+                    "name": {
+                        "description": "Display name.",
+                        "type": "string",
+                        "example": "Ivan Ivanov"
+                    },
+                    "email": {
+                        "description": "Login email.",
+                        "type": "string",
+                        "format": "email",
+                        "example": "ivan@vstrecha.example"
+                    },
+                    "created_at": {
+                        "description": "When the account was registered.",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-09-01T09:00:00+00:00"
+                    },
+                    "access_token": {
+                        "description": "JWT access token; send it as `Authorization: Bearer <token>`.",
+                        "type": "string",
+                        "example": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3ODgyNTMyMDAsImV4cCI6MTc4ODI1NjgwMCwicm9sZXMiOlsiUk9MRV9VU0VSIl0sInVzZXJuYW1lIjoiaXZhbkB2c3RyZWNoYS5leGFtcGxlIn0.fjKfjbJMR8ya3B3VFW6VXh8hkoUInYOKJHPF0W_wNYx-Mp-NskxHzJrcHdUVbpVeHyGShQidg4okc8XRb_A1jA"
+                    },
+                    "refresh_token": {
+                        "description": "Opaque single-use token for POST /token/refresh.",
+                        "type": "string",
+                        "example": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+                    }
+                },
+                "type": "object"
+            },
+            "BrandStatusResponse": {
+                "description": "Brand identifier and the status it has now.",
+                "required": [
+                    "id",
+                    "status"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Brand identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01M1E6JK808Q6NRCF9Y6XARYJN"
+                    },
+                    "status": {
+                        "description": "Status of the brand after the operation.",
+                        "type": "string",
+                        "example": "open",
+                        "enum": "App\\Subdomain\\BrandManagement\\Brands\\Domain\\Brand\\BrandStatus"
+                    }
+                },
+                "type": "object"
+            },
+            "ViewCategoriesResponse": {
+                "required": [
+                    "categories"
+                ],
+                "properties": {
+                    "categories": {
+                        "description": "Active categories ordered by name.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Category"
+                        },
+                        "example": [
+                            {
+                                "id": "01M02MP3G0HKRQ3QE56KZ93XDS",
+                                "name": "Meetups",
+                                "slug": "meetups"
+                            }
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "CountryCity": {
+                "description": "City as listed inside a country (the country is implied, so only id and name are returned).",
+                "required": [
+                    "id",
+                    "name"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "City identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+                    },
+                    "name": {
+                        "description": "City name.",
+                        "type": "string",
+                        "example": "Karaganda"
+                    }
+                },
+                "type": "object"
+            },
+            "Country": {
+                "description": "Country together with all its cities.",
+                "required": [
+                    "id",
+                    "name",
+                    "cities"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Country identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01KYY5CK00GTE0WPQK05CWNT13"
+                    },
+                    "name": {
+                        "description": "Country name.",
+                        "type": "string",
+                        "example": "Kazakhstan"
+                    },
+                    "cities": {
+                        "description": "Cities of the country, ordered by name.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CountryCity"
+                        },
+                        "example": [
+                            {
+                                "id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+                                "name": "Karaganda"
+                            }
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "ViewCountriesResponse": {
+                "required": [
+                    "countries"
+                ],
+                "properties": {
+                    "countries": {
+                        "description": "Countries ordered by name.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Country"
+                        },
+                        "example": [
+                            {
+                                "id": "01KYY5CK00GTE0WPQK05CWNT13",
+                                "name": "Kazakhstan",
+                                "cities": [
+                                    {
+                                        "id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+                                        "name": "Karaganda"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "ViewEventsByCityResponse": {
+                "description": "Events that have occurrences in the requested cities.",
+                "required": [
+                    "events"
+                ],
+                "properties": {
+                    "events": {
+                        "description": "Events, newest first; each one contains only its occurrences in the requested cities. Empty array when nothing matches.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Event"
+                        },
+                        "example": [
+                            {
+                                "id": "01M25SWGR0T59VD0WQSJAC843V",
+                                "title": "Vstrecha Meetup #1",
+                                "description": "The first Vstrecha community meetup: talks, demos and networking.",
+                                "created_at": "2026-09-10T14:00:00+00:00",
+                                "occurrences": [
+                                    {
+                                        "id": "01M25VKEJ0JK99CRNS2K1CK458",
+                                        "address": "Bukhar-Zhyrau Ave 53, Karaganda",
+                                        "latitude": 49.8047,
+                                        "longitude": 73.1094,
+                                        "start_at": "2026-11-20T18:00:00+05:00",
+                                        "city": {
+                                            "id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+                                            "name": "Karaganda",
+                                            "country_id": "01KYY5CK00GTE0WPQK05CWNT13",
+                                            "country_name": "Kazakhstan"
+                                        }
+                                    }
+                                ],
+                                "categories": [
+                                    {
+                                        "id": "01M02MP3G0HKRQ3QE56KZ93XDS",
+                                        "name": "Meetups",
+                                        "slug": "meetups"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "ViewProfileResponse": {
+                "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "created_at"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "User identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01M1E34QM0PEAMNXVZRD993KF1"
+                    },
+                    "name": {
+                        "description": "Display name.",
+                        "type": "string",
+                        "example": "Ivan Ivanov"
+                    },
+                    "email": {
+                        "description": "Login email.",
+                        "type": "string",
+                        "format": "email",
+                        "example": "ivan@vstrecha.example"
+                    },
+                    "created_at": {
+                        "description": "When the account was registered.",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-09-01T09:00:00+00:00"
+                    }
+                },
+                "type": "object"
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "description": "Access token issued by /sign-in, /sign-up, or /token/refresh",
+                "bearerFormat": "JWT",
+                "scheme": "bearer"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Brands"
+        },
+        {
+            "name": "Events"
+        },
+        {
+            "name": "Auth"
+        },
+        {
+            "name": "Categories"
+        },
+        {
+            "name": "Locations"
+        }
+    ]
+}

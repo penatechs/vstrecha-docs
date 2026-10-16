@@ -1,0 +1,278 @@
+meta {
+  name: Create category (admin)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/admin/v1/category
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{admin_access_token}}
+}
+
+body:json {
+  {
+    "name": "Meetups",
+    "slug": "meetups"
+  }
+}
+
+vars:post-response {
+  category_id: res.body.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  # Create category
+  
+  Creates an active category.
+  
+  Auth: Bearer token (`{{admin_access_token}}`).
+  
+  ## Responses
+  - **201**: Category created
+  - **401**: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  - **403**: The authenticated user is not an admin.
+  - **422**: Validation failed (body is ValidationErrorResponse) or the slug is already taken ("Slug ... already taken")
+}
+
+example {
+  name: 201 Created
+  description: Category created
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/category
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Meetups",
+        "slug": "meetups"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 201
+      text: Created
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "id": "01M02MP3G0HKRQ3QE56KZ93XDS",
+          "is_active": true,
+          "created_at": "2026-08-15T12:00:00+00:00"
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Unauthorized (ErrorResponse)
+  description: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/category
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Meetups",
+        "slug": "meetups"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Unauthorized (AuthErrorResponse)
+  description: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/category
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Meetups",
+        "slug": "meetups"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "code": 401,
+          "message": "Invalid JWT Token"
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 403 Forbidden
+  description: The authenticated user is not an admin.
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/category
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Meetups",
+        "slug": "meetups"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 403
+      text: Forbidden
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ValidationErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse) or the slug is already taken ("Slug ... already taken")
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/category
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Meetups",
+        "slug": "meetups"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Validation failed",
+          "errors": {
+            "slug": [
+              "This value is too short. It should have 3 characters or more."
+            ]
+          }
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse) or the slug is already taken ("Slug ... already taken")
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/category
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Meetups",
+        "slug": "meetups"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}

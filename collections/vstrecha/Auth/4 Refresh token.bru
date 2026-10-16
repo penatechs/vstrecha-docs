@@ -1,0 +1,194 @@
+meta {
+  name: Refresh token
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/api/v1/token/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refresh_token": "{{refresh_token}}"
+  }
+}
+
+vars:post-response {
+  access_token: res.body.access_token
+  refresh_token: res.body.refresh_token
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  # Refresh token
+  
+  Exchanges a refresh token for a new access/refresh token pair.
+  
+  Refresh tokens are single-use: the token from the request is revoked on success, so store the new one. Reusing an already-used token gives 401.
+  
+  Auth: none (public endpoint).
+  
+  ## Responses
+  - **200**: New access and refresh token pair
+  - **401**: Refresh token is unknown, expired or already used ("Invalid or expired refresh token.")
+  - **422**: Validation failed (body is ValidationErrorResponse)
+}
+
+example {
+  name: 200 OK
+  description: New access and refresh token pair
+  
+  request: {
+    url: {{base_url}}/api/v1/token/refresh
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "refresh_token": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 200
+      text: OK
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3ODgyNTMyMDAsImV4cCI6MTc4ODI1NjgwMCwicm9sZXMiOlsiUk9MRV9VU0VSIl0sInVzZXJuYW1lIjoiaXZhbkB2c3RyZWNoYS5leGFtcGxlIn0.fjKfjbJMR8ya3B3VFW6VXh8hkoUInYOKJHPF0W_wNYx-Mp-NskxHzJrcHdUVbpVeHyGShQidg4okc8XRb_A1jA",
+          "refresh_token": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Unauthorized
+  description: Refresh token is unknown, expired or already used ("Invalid or expired refresh token.")
+  
+  request: {
+    url: {{base_url}}/api/v1/token/refresh
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "refresh_token": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ValidationErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse)
+  
+  request: {
+    url: {{base_url}}/api/v1/token/refresh
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "refresh_token": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Validation failed",
+          "errors": {
+            "slug": [
+              "This value is too short. It should have 3 characters or more."
+            ]
+          }
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse)
+  
+  request: {
+    url: {{base_url}}/api/v1/token/refresh
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "refresh_token": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}

@@ -1,0 +1,7 @@
+opencollection: 1.0.0
+info:
+  name: Vstrecha
+  type: workspace
+collections:
+  - name: Vstrecha
+    path: collections/vstrecha

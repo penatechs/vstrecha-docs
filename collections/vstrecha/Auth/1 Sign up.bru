@@ -1,0 +1,169 @@
+meta {
+  name: Sign up
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/v1/sign-up
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "{{user_name}}",
+    "email": "{{user_email}}",
+    "password": "{{user_password}}"
+  }
+}
+
+vars:post-response {
+  access_token: res.body.access_token
+  refresh_token: res.body.refresh_token
+  user_id: res.body.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  # Sign up
+  
+  Registers a user by email and signs them in right away: the response already contains an access/refresh token pair.
+  
+  The email must not be registered yet.
+  
+  Auth: none (public endpoint).
+  
+  ## Responses
+  - **201**: User registered and signed in
+  - **422**: Validation failed (body is ValidationErrorResponse) or the email is already registered ("Email ... already taken")
+}
+
+example {
+  name: 201 Created
+  description: User registered and signed in
+  
+  request: {
+    url: {{base_url}}/api/v1/sign-up
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Ivan Ivanov",
+        "email": "ivan@vstrecha.example",
+        "password": "Str0ng-Passw0rd"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 201
+      text: Created
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "id": "01M1E34QM0PEAMNXVZRD993KF1",
+          "name": "Ivan Ivanov",
+          "email": "ivan@vstrecha.example",
+          "created_at": "2026-09-01T09:00:00+00:00",
+          "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3ODgyNTMyMDAsImV4cCI6MTc4ODI1NjgwMCwicm9sZXMiOlsiUk9MRV9VU0VSIl0sInVzZXJuYW1lIjoiaXZhbkB2c3RyZWNoYS5leGFtcGxlIn0.fjKfjbJMR8ya3B3VFW6VXh8hkoUInYOKJHPF0W_wNYx-Mp-NskxHzJrcHdUVbpVeHyGShQidg4okc8XRb_A1jA",
+          "refresh_token": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ValidationErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse) or the email is already registered ("Email ... already taken")
+  
+  request: {
+    url: {{base_url}}/api/v1/sign-up
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Ivan Ivanov",
+        "email": "ivan@vstrecha.example",
+        "password": "Str0ng-Passw0rd"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Validation failed",
+          "errors": {
+            "slug": [
+              "This value is too short. It should have 3 characters or more."
+            ]
+          }
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse) or the email is already registered ("Email ... already taken")
+  
+  request: {
+    url: {{base_url}}/api/v1/sign-up
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Ivan Ivanov",
+        "email": "ivan@vstrecha.example",
+        "password": "Str0ng-Passw0rd"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}

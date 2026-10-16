@@ -1,0 +1,200 @@
+meta {
+  name: Restore brand (admin)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{base_url}}/api/admin/v1/brands/:slug/restore
+  body: none
+  auth: bearer
+}
+
+params:path {
+  slug: {{brand_slug}}
+}
+
+auth:bearer {
+  token: {{admin_access_token}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  # Restore brand
+  
+  Sets the brand status to `open`, whatever it was before: it also opens a brand that its owner closed.
+  
+  Auth: Bearer token (`{{admin_access_token}}`).
+  
+  ## Parameters
+  - `slug` (path, required): Brand slug.
+  
+  ## Responses
+  - **200**: Brand id and status (always `open`)
+  - **401**: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  - **403**: The authenticated user is not an admin.
+  - **404**: No brand has this slug
+}
+
+example {
+  name: 200 OK
+  description: Brand id and status (always `open`)
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/brands/vstrecha/restore
+    method: POST
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 200
+      text: OK
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "id": "01M1E6JK808Q6NRCF9Y6XARYJN",
+          "status": "open"
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Unauthorized (ErrorResponse)
+  description: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/brands/vstrecha/restore
+    method: POST
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Unauthorized (AuthErrorResponse)
+  description: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/brands/vstrecha/restore
+    method: POST
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "code": 401,
+          "message": "Invalid JWT Token"
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 403 Forbidden
+  description: The authenticated user is not an admin.
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/brands/vstrecha/restore
+    method: POST
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 403
+      text: Forbidden
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 404 Not Found
+  description: No brand has this slug
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/brands/vstrecha/restore
+    method: POST
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 404
+      text: Not Found
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}

@@ -1,0 +1,63 @@
+meta {
+  name: List categories
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}/api/v1/categories
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  # List categories
+  
+  Returns all active categories ordered by name. No token needed. Deactivated categories are not listed.
+  
+  Auth: none (public endpoint).
+  
+  ## Responses
+  - **200**: Active categories
+}
+
+example {
+  name: 200 OK
+  description: Active categories
+  
+  request: {
+    url: {{base_url}}/api/v1/categories
+    method: GET
+    mode: none
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 200
+      text: OK
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "categories": [
+            {
+              "id": "01M02MP3G0HKRQ3QE56KZ93XDS",
+              "name": "Meetups",
+              "slug": "meetups"
+            }
+          ]
+        }
+      '''
+    }
+  }
+}

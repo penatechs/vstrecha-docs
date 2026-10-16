@@ -1,0 +1,277 @@
+meta {
+  name: Create city (admin)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/api/admin/v1/city
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{admin_access_token}}
+}
+
+body:json {
+  {
+    "name": "Karaganda",
+    "country_id": "{{country_id}}"
+  }
+}
+
+vars:post-response {
+  city_id: res.body.id
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  # Create city
+  
+  Creates a city inside an existing country.
+  
+  Auth: Bearer token (`{{admin_access_token}}`).
+  
+  ## Responses
+  - **201**: City created
+  - **401**: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  - **403**: The authenticated user is not an admin.
+  - **422**: Validation failed (body is ValidationErrorResponse) or the country does not exist ("Country ... not found") or the city name is already taken in that country ("City ... already exists in country ...")
+}
+
+example {
+  name: 201 Created
+  description: City created
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/city
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Karaganda",
+        "country_id": "01KYY5CK00GTE0WPQK05CWNT13"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 201
+      text: Created
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "id": "01KYY5NQZ0VCSXPBX3ZX8DXDPX",
+          "created_at": "2026-08-01T08:05:00+00:00"
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Unauthorized (ErrorResponse)
+  description: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/city
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Karaganda",
+        "country_id": "01KYY5CK00GTE0WPQK05CWNT13"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 401 Unauthorized (AuthErrorResponse)
+  description: Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{"code": 401, "message": "Invalid JWT Token"}`).
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/city
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Karaganda",
+        "country_id": "01KYY5CK00GTE0WPQK05CWNT13"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 401
+      text: Unauthorized
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "code": 401,
+          "message": "Invalid JWT Token"
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 403 Forbidden
+  description: The authenticated user is not an admin.
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/city
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Karaganda",
+        "country_id": "01KYY5CK00GTE0WPQK05CWNT13"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 403
+      text: Forbidden
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ValidationErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse) or the country does not exist ("Country ... not found") or the city name is already taken in that country ("City ... already exists in country ...")
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/city
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Karaganda",
+        "country_id": "01KYY5CK00GTE0WPQK05CWNT13"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Validation failed",
+          "errors": {
+            "slug": [
+              "This value is too short. It should have 3 characters or more."
+            ]
+          }
+        }
+      '''
+    }
+  }
+}
+
+example {
+  name: 422 Unprocessable Entity (ErrorResponse)
+  description: Validation failed (body is ValidationErrorResponse) or the country does not exist ("Country ... not found") or the city name is already taken in that country ("City ... already exists in country ...")
+  
+  request: {
+    url: {{base_url}}/api/admin/v1/city
+    method: POST
+    mode: json
+    body:json: {
+      {
+        "name": "Karaganda",
+        "country_id": "01KYY5CK00GTE0WPQK05CWNT13"
+      }
+    }
+  }
+  
+  response: {
+    headers: {
+      Content-Type: application/json
+    }
+  
+    status: {
+      code: 422
+      text: Unprocessable Entity
+    }
+  
+    body: {
+      type: json
+      content: '''
+        {
+          "status": "error",
+          "message": "Access denied."
+        }
+      '''
+    }
+  }
+}

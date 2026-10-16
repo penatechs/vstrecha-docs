@@ -1,0 +1,666 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Vstrecha",
+        "description": "JSON API endpoints for events, occurrences, meetings timeline",
+        "version": "0.0.1"
+    },
+    "paths": {
+        "/api/admin/v1/brands/{slug}/ban": {
+            "post": {
+                "tags": [
+                    "Brands"
+                ],
+                "summary": "Ban brand",
+                "description": "Sets the brand status to `banned`, whatever it was before (repeating the call is harmless). A banned brand is not publicly available any more and its owner can no longer change its status.",
+                "operationId": "banBrand",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "description": "Brand slug.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "vstrecha"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Brand id and status (always `banned`)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BrandStatusResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/AuthErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The authenticated user is not an admin.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No brand has this slug",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/v1/category": {
+            "post": {
+                "tags": [
+                    "Categories"
+                ],
+                "summary": "Create category",
+                "description": "Creates an active category.",
+                "operationId": "createCategory",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCategoryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Category created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CreateCategoryResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed (body is ValidationErrorResponse) or the slug is already taken (\"Slug ... already taken\")",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ValidationErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/AuthErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The authenticated user is not an admin.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/v1/city": {
+            "post": {
+                "tags": [
+                    "Locations"
+                ],
+                "summary": "Create city",
+                "description": "Creates a city inside an existing country.",
+                "operationId": "createCity",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCityRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "City created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CreateCityResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed (body is ValidationErrorResponse) or the country does not exist (\"Country ... not found\") or the city name is already taken in that country (\"City ... already exists in country ...\")",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ValidationErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/AuthErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The authenticated user is not an admin.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/v1/country": {
+            "post": {
+                "tags": [
+                    "Locations"
+                ],
+                "summary": "Create country",
+                "description": "Creates a country.",
+                "operationId": "createCountry",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCountryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Country created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CreateCountryResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed (body is ValidationErrorResponse) or the name is already taken (\"Country ... already exists\")",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ValidationErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/AuthErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The authenticated user is not an admin.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/v1/brands/{slug}/restore": {
+            "post": {
+                "tags": [
+                    "Brands"
+                ],
+                "summary": "Restore brand",
+                "description": "Sets the brand status to `open`, whatever it was before: it also opens a brand that its owner closed.",
+                "operationId": "restoreBrand",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "description": "Brand slug.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "vstrecha"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Brand id and status (always `open`)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BrandStatusResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ErrorResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/AuthErrorResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The authenticated user is not an admin.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No brand has this slug",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "CreateCategoryRequest": {
+                "required": [
+                    "name",
+                    "slug"
+                ],
+                "properties": {
+                    "name": {
+                        "description": "Human-readable category name.",
+                        "type": "string",
+                        "example": "Meetups"
+                    },
+                    "slug": {
+                        "description": "Unique URL-friendly category name; creating a second category with the same slug is rejected with 422.",
+                        "type": "string",
+                        "example": "meetups"
+                    }
+                },
+                "type": "object"
+            },
+            "CreateCityRequest": {
+                "required": [
+                    "name",
+                    "country_id"
+                ],
+                "properties": {
+                    "name": {
+                        "description": "City name; must be unique within the country (otherwise 422).",
+                        "type": "string",
+                        "example": "Karaganda",
+                        "maxLength": 150,
+                        "minLength": 2
+                    },
+                    "country_id": {
+                        "description": "Identifier of the country the city belongs to; unknown country gives 422.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01KYY5CK00GTE0WPQK05CWNT13"
+                    }
+                },
+                "type": "object"
+            },
+            "CreateCountryRequest": {
+                "required": [
+                    "name"
+                ],
+                "properties": {
+                    "name": {
+                        "description": "Country name; must be unique (otherwise 422).",
+                        "type": "string",
+                        "example": "Kazakhstan",
+                        "maxLength": 150,
+                        "minLength": 2
+                    }
+                },
+                "type": "object"
+            },
+            "BrandStatusResponse": {
+                "description": "Brand identifier and the status it has now.",
+                "required": [
+                    "id",
+                    "status"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Brand identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01M1E6JK808Q6NRCF9Y6XARYJN"
+                    },
+                    "status": {
+                        "description": "Status of the brand after the operation.",
+                        "type": "string",
+                        "example": "open",
+                        "enum": "App\\Subdomain\\BrandManagement\\Brands\\Domain\\Brand\\BrandStatus"
+                    }
+                },
+                "type": "object"
+            },
+            "ErrorResponse": {
+                "description": "Error body shared by every non-validation error of the API.",
+                "required": [
+                    "status",
+                    "message"
+                ],
+                "properties": {
+                    "status": {
+                        "description": "Always \"error\".",
+                        "type": "string",
+                        "example": "error",
+                        "enum": [
+                            "error"
+                        ]
+                    },
+                    "message": {
+                        "description": "Human-readable explanation.",
+                        "type": "string",
+                        "example": "Access denied."
+                    }
+                },
+                "type": "object"
+            },
+            "AuthErrorResponse": {
+                "description": "Body of a rejected access token (HTTP 401). Produced by the JWT authenticator, so it differs from ErrorResponse.",
+                "required": [
+                    "code",
+                    "message"
+                ],
+                "properties": {
+                    "code": {
+                        "description": "Always 401.",
+                        "type": "integer",
+                        "example": 401,
+                        "enum": [
+                            401
+                        ]
+                    },
+                    "message": {
+                        "description": "Why the token was rejected.",
+                        "type": "string",
+                        "example": "Invalid JWT Token"
+                    }
+                },
+                "type": "object"
+            },
+            "CreateCategoryResponse": {
+                "description": "Newly created category.",
+                "required": [
+                    "id",
+                    "is_active",
+                    "created_at"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Category identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01M02MP3G0HKRQ3QE56KZ93XDS"
+                    },
+                    "is_active": {
+                        "description": "New categories are active, i.e. listed by GET /categories.",
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "created_at": {
+                        "description": "When the category was created.",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-08-15T12:00:00+00:00"
+                    }
+                },
+                "type": "object"
+            },
+            "ValidationErrorResponse": {
+                "description": "Body of a failed request validation (HTTP 422).",
+                "required": [
+                    "status",
+                    "message",
+                    "errors"
+                ],
+                "properties": {
+                    "status": {
+                        "description": "Always \"error\".",
+                        "type": "string",
+                        "example": "error",
+                        "enum": [
+                            "error"
+                        ]
+                    },
+                    "message": {
+                        "description": "Always \"Validation failed\".",
+                        "type": "string",
+                        "example": "Validation failed",
+                        "enum": [
+                            "Validation failed"
+                        ]
+                    },
+                    "errors": {
+                        "description": "Violation messages grouped by the snake_case path of the invalid field (nested fields look like `links[0].link`).",
+                        "type": "object",
+                        "example": {
+                            "slug": [
+                                "This value is too short. It should have 3 characters or more."
+                            ]
+                        },
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "CreateCityResponse": {
+                "description": "Newly created city.",
+                "required": [
+                    "id",
+                    "created_at"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "City identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01KYY5NQZ0VCSXPBX3ZX8DXDPX"
+                    },
+                    "created_at": {
+                        "description": "When the city was created.",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-08-01T08:05:00+00:00"
+                    }
+                },
+                "type": "object"
+            },
+            "CreateCountryResponse": {
+                "description": "Newly created country.",
+                "required": [
+                    "id",
+                    "created_at"
+                ],
+                "properties": {
+                    "id": {
+                        "description": "Country identifier.",
+                        "type": "string",
+                        "format": "ulid",
+                        "example": "01KYY5CK00GTE0WPQK05CWNT13"
+                    },
+                    "created_at": {
+                        "description": "When the country was created.",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-08-01T08:00:00+00:00"
+                    }
+                },
+                "type": "object"
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "description": "Access token issued by /sign-in, /sign-up, or /token/refresh",
+                "bearerFormat": "JWT",
+                "scheme": "bearer"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Brands"
+        },
+        {
+            "name": "Categories"
+        },
+        {
+            "name": "Locations"
+        }
+    ]
+}
