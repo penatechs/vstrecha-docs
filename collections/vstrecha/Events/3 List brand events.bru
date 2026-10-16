@@ -11,9 +11,8 @@ get {
 }
 
 params:query {
-  limit: 20
-  ~after: {{event_id}}
-  ~before: {{event_id}}
+  per_page: 20
+  ~cursor: 7b226964223a2230314d323553574752305435395644305751534a414338343356222c22646972223a226e657874227d
 }
 
 params:path {
@@ -31,19 +30,18 @@ docs {
   
   A brand without events (or with an id that matches no brand) yields an empty list. The brand status is not checked, so events of `closed` and `banned` brands are listed too.
   
-  Paging: send `meta.end_cursor` as `after` to get the next page, `meta.start_cursor` as `before` to get the previous one. `limit` is capped at 100.
+  Paging: send `meta.next_cursor` as `cursor` to get the next page and `meta.prev_cursor` to get the previous one (both are opaque: pass them back unchanged; null means there is no such page). `per_page` is capped at 100.
   
   Auth: none (public endpoint).
   
   ## Parameters
   - `brandId` (path, required): Brand id (ULID), not the slug.
-  - `limit` (query): Page size, 1 to 100.
-  - `after` (query): Cursor: return events older than this event id (next page). Ignored when `before` is also sent.
-  - `before` (query): Cursor: return events newer than this event id (previous page).
+  - `per_page` (query): Page size, 1 to 100.
+  - `cursor` (query): Opaque cursor taken from `meta.next_cursor` or `meta.prev_cursor` of a previous response; omit it to get the first page.
   
   ## Responses
   - **200**: Page of events with their occurrences and categories
-  - **400**: Malformed `after`/`before` cursor or non-positive `limit`
+  - **400**: Malformed `cursor` or non-positive `per_page`
   - **404**: The brand id is not a valid ULID
 }
 
@@ -52,14 +50,17 @@ example {
   description: Page of events with their occurrences and categories
   
   request: {
-    url: {{base_url}}/api/v1/brands/01M1E6JK808Q6NRCF9Y6XARYJN/events?limit=20
+    url: {{base_url}}/api/v1/brands/01M1E6JK808Q6NRCF9Y6XARYJN/events?per_page=20
     method: GET
     mode: none
   }
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -71,7 +72,7 @@ example {
       type: json
       content: '''
         {
-          "events": [
+          "content": [
             {
               "id": "01M25SWGR0T59VD0WQSJAC843V",
               "title": "Vstrecha Meetup #1",
@@ -102,10 +103,11 @@ example {
             }
           ],
           "meta": {
-            "has_next_page": false,
-            "has_previous_page": false,
-            "start_cursor": "01M25SWGR0T59VD0WQSJAC843V",
-            "end_cursor": "01M25SWGR0T59VD0WQSJAC843V"
+            "next_cursor": "7b226964223a2230314d323553574752305435395644305751534a414338343356222c22646972223a226e657874227d",
+            "prev_cursor": null,
+            "has_next_page": true,
+            "has_prev_page": false,
+            "per_page": 20
           }
         }
       '''
@@ -115,17 +117,20 @@ example {
 
 example {
   name: 400 Bad Request
-  description: Malformed `after`/`before` cursor or non-positive `limit`
+  description: Malformed `cursor` or non-positive `per_page`
   
   request: {
-    url: {{base_url}}/api/v1/brands/01M1E6JK808Q6NRCF9Y6XARYJN/events?limit=20
+    url: {{base_url}}/api/v1/brands/01M1E6JK808Q6NRCF9Y6XARYJN/events?per_page=20
     method: GET
     mode: none
   }
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -138,6 +143,7 @@ example {
       content: '''
         {
           "status": "error",
+          "code": "access_denied",
           "message": "Access denied."
         }
       '''
@@ -150,14 +156,17 @@ example {
   description: The brand id is not a valid ULID
   
   request: {
-    url: {{base_url}}/api/v1/brands/01M1E6JK808Q6NRCF9Y6XARYJN/events?limit=20
+    url: {{base_url}}/api/v1/brands/01M1E6JK808Q6NRCF9Y6XARYJN/events?per_page=20
     method: GET
     mode: none
   }
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -170,6 +179,7 @@ example {
       content: '''
         {
           "status": "error",
+          "code": "access_denied",
           "message": "Access denied."
         }
       '''

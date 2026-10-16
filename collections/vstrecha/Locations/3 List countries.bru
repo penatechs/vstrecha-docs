@@ -37,7 +37,10 @@ example {
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -49,7 +52,7 @@ example {
       type: json
       content: '''
         {
-          "countries": [
+          "content": [
             {
               "id": "01KYY5CK00GTE0WPQK05CWNT13",
               "name": "Kazakhstan",
@@ -60,7 +63,8 @@ example {
                 }
               ]
             }
-          ]
+          ],
+          "meta": null
         }
       '''
     }

@@ -22,7 +22,7 @@ body:json {
 }
 
 vars:post-response {
-  category_id: res.body.id
+  category_id: res.body.content.id
 }
 
 assert {
@@ -61,7 +61,10 @@ example {
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -73,9 +76,12 @@ example {
       type: json
       content: '''
         {
-          "id": "01M02MP3G0HKRQ3QE56KZ93XDS",
-          "is_active": true,
-          "created_at": "2026-08-15T12:00:00+00:00"
+          "content": {
+            "id": "01M02MP3G0HKRQ3QE56KZ93XDS",
+            "is_active": true,
+            "created_at": "2026-08-15T12:00:00+00:00"
+          },
+          "meta": null
         }
       '''
     }
@@ -100,7 +106,10 @@ example {
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -113,6 +122,7 @@ example {
       content: '''
         {
           "status": "error",
+          "code": "access_denied",
           "message": "Access denied."
         }
       '''
@@ -138,7 +148,10 @@ example {
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -176,7 +189,10 @@ example {
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -189,6 +205,7 @@ example {
       content: '''
         {
           "status": "error",
+          "code": "access_denied",
           "message": "Access denied."
         }
       '''
@@ -214,7 +231,10 @@ example {
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -227,6 +247,7 @@ example {
       content: '''
         {
           "status": "error",
+          "code": "validation_failed",
           "message": "Validation failed",
           "errors": {
             "slug": [
@@ -257,7 +278,10 @@ example {
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -270,6 +294,7 @@ example {
       content: '''
         {
           "status": "error",
+          "code": "access_denied",
           "message": "Access denied."
         }
       '''

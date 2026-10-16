@@ -2,7 +2,7 @@
     "openapi": "3.0.0",
     "info": {
         "title": "Vstrecha",
-        "description": "JSON API endpoints for events, occurrences, meetings timeline",
+        "description": "JSON API of the Vstrecha events platform: brands publish events and schedule their occurrences (time and place), users browse them.\n\n## Conventions\n\n**Format.** Requests and responses are JSON; every key and query parameter is `snake_case`. Ids are ULIDs, datetimes are RFC 3339 with a UTC offset.\n\n**Success responses** always have the same envelope:\n\n```json\n{\"content\": {}, \"meta\": null}\n```\n\n`content` is the payload: an object, or a list for collections. `meta` carries information about the response (for example pagination) and is `null` when there is nothing to say.\n\n**Empty values** are explicit, the key is never omitted:\n- an empty scalar is `null`;\n- an empty list is `[]`;\n- an object without values is `null`.\n\nIn `PATCH` requests a missing or `null` field means \"keep the current value\", while an empty list (`[]`) clears the stored list.\n\n**Errors** have no envelope: `{\"status\": \"error\", \"code\": \"brand_not_found\", \"message\": \"...\"}`. Switch on `code` (a stable identifier) rather than on `message` (human readable, may change). A failed validation (422) adds `errors` grouped by field. A 401 carries `WWW-Authenticate: Bearer`. The status codes mean: 400 malformed request, 401 not authenticated, 403 not allowed, 404 not found, 422 valid request that the business rules reject (validation, taken slug, unavailable resource), 503 a dependent service is down. A rejected access token is answered by the JWT authenticator as `{\"code\": 401, \"message\": \"...\"}` (here `code` is the number 401).\n\n**Headers.** The client may send `X-Request-ID`, `X-API-Version`, `X-Client-Id` and `Accept-Language`, plus `Authorization` and `Content-Type: application/json` where relevant (see the header parameters of every operation). Every response, errors included, carries `X-Request-ID` (the received id, or a generated one), `X-API-Version` (version of the API contract) and `X-App-Version` (build of the server, changes with every release), and has `Content-Type: application/json; charset=utf-8`. Quote the `X-Request-ID` when reporting a problem. `X-Trace-ID`, `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` and `Retry-After` (with 429) are reserved: they are not sent yet.\n\n**Authentication.** Endpoints marked with a lock need `Authorization: Bearer <access_token>`; get the token from sign-up, sign-in or token refresh.\n\n**Pagination** is cursor based: send `meta.next_cursor` or `meta.prev_cursor` of the previous response as `cursor`, together with `per_page`. Cursors are opaque, pass them back unchanged.\n",
         "version": "0.0.1"
     },
     "paths": {
@@ -24,21 +24,70 @@
                             "type": "string",
                             "example": "vstrecha"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/XRequestId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/XApiVersion"
+                    },
+                    {
+                        "$ref": "#/components/parameters/XClientId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "Brand id and status (always `banned`)",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/BrandStatusResponse"
+                                    "required": [
+                                        "content",
+                                        "meta"
+                                    ],
+                                    "properties": {
+                                        "content": {
+                                            "$ref": "#/components/schemas/BrandStatusResponse"
+                                        },
+                                        "meta": {
+                                            "description": "Response meta information; null when the response carries none.",
+                                            "type": "object",
+                                            "example": null,
+                                            "nullable": true
+                                        }
+                                    },
+                                    "type": "object"
                                 }
                             }
                         }
                     },
                     "401": {
                         "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -56,6 +105,17 @@
                     },
                     "403": {
                         "description": "The authenticated user is not an admin.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -66,6 +126,17 @@
                     },
                     "404": {
                         "description": "No brand has this slug",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -90,6 +161,20 @@
                 "summary": "Create category",
                 "description": "Creates an active category.",
                 "operationId": "createCategory",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/XRequestId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/XApiVersion"
+                    },
+                    {
+                        "$ref": "#/components/parameters/XClientId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -103,16 +188,53 @@
                 "responses": {
                     "201": {
                         "description": "Category created",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/CreateCategoryResponse"
+                                    "required": [
+                                        "content",
+                                        "meta"
+                                    ],
+                                    "properties": {
+                                        "content": {
+                                            "$ref": "#/components/schemas/CreateCategoryResponse"
+                                        },
+                                        "meta": {
+                                            "description": "Response meta information; null when the response carries none.",
+                                            "type": "object",
+                                            "example": null,
+                                            "nullable": true
+                                        }
+                                    },
+                                    "type": "object"
                                 }
                             }
                         }
                     },
                     "422": {
                         "description": "Validation failed (body is ValidationErrorResponse) or the slug is already taken (\"Slug ... already taken\")",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -130,6 +252,17 @@
                     },
                     "401": {
                         "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -147,6 +280,17 @@
                     },
                     "403": {
                         "description": "The authenticated user is not an admin.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -171,6 +315,20 @@
                 "summary": "Create city",
                 "description": "Creates a city inside an existing country.",
                 "operationId": "createCity",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/XRequestId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/XApiVersion"
+                    },
+                    {
+                        "$ref": "#/components/parameters/XClientId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -184,16 +342,53 @@
                 "responses": {
                     "201": {
                         "description": "City created",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/CreateCityResponse"
+                                    "required": [
+                                        "content",
+                                        "meta"
+                                    ],
+                                    "properties": {
+                                        "content": {
+                                            "$ref": "#/components/schemas/CreateCityResponse"
+                                        },
+                                        "meta": {
+                                            "description": "Response meta information; null when the response carries none.",
+                                            "type": "object",
+                                            "example": null,
+                                            "nullable": true
+                                        }
+                                    },
+                                    "type": "object"
                                 }
                             }
                         }
                     },
                     "422": {
                         "description": "Validation failed (body is ValidationErrorResponse) or the country does not exist (\"Country ... not found\") or the city name is already taken in that country (\"City ... already exists in country ...\")",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -211,6 +406,17 @@
                     },
                     "401": {
                         "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -228,6 +434,17 @@
                     },
                     "403": {
                         "description": "The authenticated user is not an admin.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -252,6 +469,20 @@
                 "summary": "Create country",
                 "description": "Creates a country.",
                 "operationId": "createCountry",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/XRequestId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/XApiVersion"
+                    },
+                    {
+                        "$ref": "#/components/parameters/XClientId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -265,16 +496,53 @@
                 "responses": {
                     "201": {
                         "description": "Country created",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/CreateCountryResponse"
+                                    "required": [
+                                        "content",
+                                        "meta"
+                                    ],
+                                    "properties": {
+                                        "content": {
+                                            "$ref": "#/components/schemas/CreateCountryResponse"
+                                        },
+                                        "meta": {
+                                            "description": "Response meta information; null when the response carries none.",
+                                            "type": "object",
+                                            "example": null,
+                                            "nullable": true
+                                        }
+                                    },
+                                    "type": "object"
                                 }
                             }
                         }
                     },
                     "422": {
                         "description": "Validation failed (body is ValidationErrorResponse) or the name is already taken (\"Country ... already exists\")",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -292,6 +560,17 @@
                     },
                     "401": {
                         "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -309,6 +588,17 @@
                     },
                     "403": {
                         "description": "The authenticated user is not an admin.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -343,21 +633,70 @@
                             "type": "string",
                             "example": "vstrecha"
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/XRequestId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/XApiVersion"
+                    },
+                    {
+                        "$ref": "#/components/parameters/XClientId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/AcceptLanguage"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "Brand id and status (always `open`)",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/BrandStatusResponse"
+                                    "required": [
+                                        "content",
+                                        "meta"
+                                    ],
+                                    "properties": {
+                                        "content": {
+                                            "$ref": "#/components/schemas/BrandStatusResponse"
+                                        },
+                                        "meta": {
+                                            "description": "Response meta information; null when the response carries none.",
+                                            "type": "object",
+                                            "example": null,
+                                            "nullable": true
+                                        }
+                                    },
+                                    "type": "object"
                                 }
                             }
                         }
                     },
                     "401": {
                         "description": "Authentication failed: the Authorization header is missing (ErrorResponse), or the access token is invalid or expired (AuthErrorResponse, `{\"code\": 401, \"message\": \"Invalid JWT Token\"}`).",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -375,6 +714,17 @@
                     },
                     "403": {
                         "description": "The authenticated user is not an admin.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -385,6 +735,17 @@
                     },
                     "404": {
                         "description": "No brand has this slug",
+                        "headers": {
+                            "X-Request-ID": {
+                                "$ref": "#/components/headers/XRequestId"
+                            },
+                            "X-API-Version": {
+                                "$ref": "#/components/headers/XApiVersion"
+                            },
+                            "X-App-Version": {
+                                "$ref": "#/components/headers/XAppVersion"
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -486,6 +847,7 @@
                 "description": "Error body shared by every non-validation error of the API.",
                 "required": [
                     "status",
+                    "code",
                     "message"
                 ],
                 "properties": {
@@ -495,6 +857,49 @@
                         "example": "error",
                         "enum": [
                             "error"
+                        ]
+                    },
+                    "code": {
+                        "description": "Stable machine-readable error identifier to switch on; the message may change.",
+                        "type": "string",
+                        "example": "access_denied",
+                        "enum": [
+                            "brand_not_found",
+                            "brand_access_denied",
+                            "brand_slug_taken",
+                            "brand_status_change_forbidden",
+                            "brand_link_invalid",
+                            "city_ids_invalid",
+                            "brand_not_available",
+                            "brand_issue_forbidden",
+                            "event_not_found",
+                            "event_access_denied",
+                            "category_not_found",
+                            "category_slug_taken",
+                            "occurrence_schedule_invalid",
+                            "coordinates_invalid",
+                            "cities_invalid",
+                            "collaboration_unavailable",
+                            "country_not_found",
+                            "country_name_taken",
+                            "city_not_found",
+                            "city_name_taken",
+                            "credentials_invalid",
+                            "refresh_token_invalid",
+                            "user_not_found",
+                            "user_email_taken",
+                            "user_email_invalid",
+                            "bad_request",
+                            "cursor_invalid",
+                            "validation_failed",
+                            "authentication_required",
+                            "unauthorized",
+                            "access_denied",
+                            "not_found",
+                            "unprocessable",
+                            "service_unavailable",
+                            "internal_error",
+                            "http_error"
                         ]
                     },
                     "message": {
@@ -560,6 +965,7 @@
                 "description": "Body of a failed request validation (HTTP 422).",
                 "required": [
                     "status",
+                    "code",
                     "message",
                     "errors"
                 ],
@@ -570,6 +976,14 @@
                         "example": "error",
                         "enum": [
                             "error"
+                        ]
+                    },
+                    "code": {
+                        "description": "Always \"validation_failed\".",
+                        "type": "string",
+                        "example": "validation_failed",
+                        "enum": [
+                            "validation_failed"
                         ]
                     },
                     "message": {
@@ -641,6 +1055,75 @@
                     }
                 },
                 "type": "object"
+            }
+        },
+        "parameters": {
+            "XRequestId": {
+                "name": "X-Request-ID",
+                "in": "header",
+                "description": "Unique id of the request for tracing across logs (8-128 chars of A-Z a-z 0-9 . _ -). Echoed back in the X-Request-ID response header; when omitted or malformed the server generates one.",
+                "required": false,
+                "schema": {
+                    "type": "string",
+                    "example": "018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a"
+                }
+            },
+            "XApiVersion": {
+                "name": "X-API-Version",
+                "in": "header",
+                "description": "API version the client expects. Defaults to the current one when omitted; an unsupported value is answered with 400.",
+                "required": false,
+                "schema": {
+                    "type": "string",
+                    "example": "v1",
+                    "default": "v1",
+                    "enum": [
+                        "v1"
+                    ]
+                }
+            },
+            "XClientId": {
+                "name": "X-Client-Id",
+                "in": "header",
+                "description": "Identifier of the calling application (for example web-app, ios-native, admin-panel) for analytics and rate-limit separation. 2-64 chars of A-Z a-z 0-9 . _ -, starting with a letter or digit; anything else is answered with 400.",
+                "required": false,
+                "schema": {
+                    "type": "string",
+                    "example": "web-app"
+                }
+            },
+            "AcceptLanguage": {
+                "name": "Accept-Language",
+                "in": "header",
+                "description": "Locale of the user (ru-RU, en-US). Parsed and available to the server; messages are not translated yet, so responses are currently always in English.",
+                "required": false,
+                "schema": {
+                    "type": "string",
+                    "example": "en-US"
+                }
+            }
+        },
+        "headers": {
+            "XRequestId": {
+                "description": "Id of the request: the one sent by the client, or generated by the server.",
+                "schema": {
+                    "type": "string",
+                    "example": "018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a"
+                }
+            },
+            "XApiVersion": {
+                "description": "Version of the API contract that handled the request.",
+                "schema": {
+                    "type": "string",
+                    "example": "v1"
+                }
+            },
+            "XAppVersion": {
+                "description": "Version (build) of the server application that handled the request; it changes with every release, while the API version changes only when the contract does.",
+                "schema": {
+                    "type": "string",
+                    "example": "1.4.2"
+                }
             }
         },
         "securitySchemes": {

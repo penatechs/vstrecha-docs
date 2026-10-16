@@ -1,5 +1,9 @@
 headers {
   Accept: application/json
+  X-Request-ID: {{$guid}}
+  X-API-Version: v1
+  X-Client-Id: bruno
+  Accept-Language: en-US
 }
 
 auth {
@@ -9,7 +13,12 @@ auth {
 docs {
   # Vstrecha API
   
+  Every request sends `X-Request-ID` (a fresh guid), `X-API-Version`, `X-Client-Id` and `Accept-Language` from the collection headers; every response carries `X-Request-ID`, `X-API-Version` (contract) and `X-App-Version` (server build).
+  
   Requests mirror `docs/openapi/openapi.json` and `docs/openapi/openapi-admin.json`; every request carries the documented responses as examples.
+  
+  ## Conventions
+  Keys are snake_case. Success bodies are `{"content": <object|list>, "meta": <object|null>}`; an empty scalar is `null`, an empty list is `[]`, an empty object is `null`. Errors are `{"status": "error", "message": "..."}`. Full rules: `info.description` of the OpenAPI spec.
   
   ## Quick start
   1. Pick the `local` environment (`base_url` defaults to `http://localhost:8080`, i.e. `HTTP_PORT` of the docker stack).

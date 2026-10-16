@@ -18,8 +18,8 @@ body:json {
 }
 
 vars:post-response {
-  admin_access_token: res.body.access_token
-  admin_refresh_token: res.body.refresh_token
+  admin_access_token: res.body.content.access_token
+  admin_refresh_token: res.body.content.refresh_token
 }
 
 assert {
@@ -61,7 +61,10 @@ example {
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -73,8 +76,11 @@ example {
       type: json
       content: '''
         {
-          "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3ODgyNTMyMDAsImV4cCI6MTc4ODI1NjgwMCwicm9sZXMiOlsiUk9MRV9VU0VSIl0sInVzZXJuYW1lIjoiaXZhbkB2c3RyZWNoYS5leGFtcGxlIn0.fjKfjbJMR8ya3B3VFW6VXh8hkoUInYOKJHPF0W_wNYx-Mp-NskxHzJrcHdUVbpVeHyGShQidg4okc8XRb_A1jA",
-          "refresh_token": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+          "content": {
+            "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3ODgyNTMyMDAsImV4cCI6MTc4ODI1NjgwMCwicm9sZXMiOlsiUk9MRV9VU0VSIl0sInVzZXJuYW1lIjoiaXZhbkB2c3RyZWNoYS5leGFtcGxlIn0.fjKfjbJMR8ya3B3VFW6VXh8hkoUInYOKJHPF0W_wNYx-Mp-NskxHzJrcHdUVbpVeHyGShQidg4okc8XRb_A1jA",
+            "refresh_token": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+          },
+          "meta": null
         }
       '''
     }
@@ -99,7 +105,10 @@ example {
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -112,6 +121,7 @@ example {
       content: '''
         {
           "status": "error",
+          "code": "access_denied",
           "message": "Access denied."
         }
       '''
@@ -137,7 +147,10 @@ example {
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -150,6 +163,7 @@ example {
       content: '''
         {
           "status": "error",
+          "code": "validation_failed",
           "message": "Validation failed",
           "errors": {
             "slug": [
@@ -180,7 +194,10 @@ example {
   
   response: {
     headers: {
-      Content-Type: application/json
+      Content-Type: application/json; charset=utf-8
+      X-Request-ID: 018f3b6e-7c1a-7d2e-9b1f-3a5c7e9d0b2a
+      X-API-Version: v1
+      X-App-Version: 1.4.2
     }
   
     status: {
@@ -193,6 +210,7 @@ example {
       content: '''
         {
           "status": "error",
+          "code": "access_denied",
           "message": "Access denied."
         }
       '''
