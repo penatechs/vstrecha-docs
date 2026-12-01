@@ -1,24 +1,25 @@
 meta {
-  name: Refresh token
+  name: Sign in (admin)
   type: http
-  seq: 4
+  seq: 3
 }
 
 post {
-  url: {{base_url}}/api/v1/token/refresh
+  url: {{base_url}}/api/v1/sign-in
   body: json
   auth: none
 }
 
 body:json {
   {
-    "refresh_token": "{{refresh_token}}"
+    "email": "{{email}}",
+    "password": "{{password}}"
   }
 }
 
 vars:post-response {
-  access_token: res.body.content.access_token
-  refresh_token: res.body.content.refresh_token
+  admin_access_token: res.body.content.access_token
+  admin_refresh_token: res.body.content.refresh_token
 }
 
 assert {
@@ -26,31 +27,34 @@ assert {
 }
 
 docs {
-  # Refresh token
+  # Sign in (admin)
   
-  Exchanges a refresh token for a new access/refresh token pair.
+  Same endpoint as "Sign in", but with the administrator credentials; the token is stored in `admin_access_token` and used by the admin requests. Make a user an admin first with the `PromoteUserToAdminCommand` console command.
   
-  Refresh tokens are single-use: the token from the request is revoked on success, so store the new one. Reusing an already-used token gives 401.
+  Exchanges email and password for an access/refresh token pair.
+  
+  An unknown email and a wrong password get the same answer (401 "Invalid credentials."), so the endpoint does not reveal which emails are registered.
   
   Auth: none (public endpoint).
   
   ## Responses
-  - **200**: New access and refresh token pair
-  - **401**: Refresh token is unknown, expired or already used ("Invalid or expired refresh token.")
+  - **200**: Access and refresh token pair
+  - **401**: Unknown email or wrong password ("Invalid credentials.")
   - **422**: Validation failed (body is ValidationErrorResponse)
 }
 
 example {
   name: 200 OK
-  description: New access and refresh token pair
+  description: Access and refresh token pair
   
   request: {
-    url: {{base_url}}/api/v1/token/refresh
+    url: {{base_url}}/api/v1/sign-in
     method: POST
     mode: json
     body:json: {
       {
-        "refresh_token": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+        "email": "ivan@vstrecha.example",
+        "password": "Str0ng-Passw0rd"
       }
     }
   }
@@ -85,15 +89,16 @@ example {
 
 example {
   name: 401 Unauthorized
-  description: Refresh token is unknown, expired or already used ("Invalid or expired refresh token.")
+  description: Unknown email or wrong password ("Invalid credentials.")
   
   request: {
-    url: {{base_url}}/api/v1/token/refresh
+    url: {{base_url}}/api/v1/sign-in
     method: POST
     mode: json
     body:json: {
       {
-        "refresh_token": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+        "email": "ivan@vstrecha.example",
+        "password": "Str0ng-Passw0rd"
       }
     }
   }
@@ -129,12 +134,13 @@ example {
   description: Validation failed (body is ValidationErrorResponse)
   
   request: {
-    url: {{base_url}}/api/v1/token/refresh
+    url: {{base_url}}/api/v1/sign-in
     method: POST
     mode: json
     body:json: {
       {
-        "refresh_token": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+        "email": "ivan@vstrecha.example",
+        "password": "Str0ng-Passw0rd"
       }
     }
   }
@@ -175,12 +181,13 @@ example {
   description: Validation failed (body is ValidationErrorResponse)
   
   request: {
-    url: {{base_url}}/api/v1/token/refresh
+    url: {{base_url}}/api/v1/sign-in
     method: POST
     mode: json
     body:json: {
       {
-        "refresh_token": "66f847b6c173aa6a8ddc20b1d145ff30bca7bd83477875cba491dff3b4c81fd41764a8074188e52e043610ade8785f6cefe99bb016e5ebcf21d912c1d46a216d"
+        "email": "ivan@vstrecha.example",
+        "password": "Str0ng-Passw0rd"
       }
     }
   }
