@@ -2321,6 +2321,13 @@
                             "user_not_found",
                             "user_email_taken",
                             "user_email_invalid",
+                            "identifier_invalid",
+                            "identifier_taken",
+                            "identifier_not_found",
+                            "auth_method_invalid",
+                            "auth_method_not_found",
+                            "auth_method_taken",
+                            "session_invalid",
                             "bad_request",
                             "cursor_invalid",
                             "validation_failed",
@@ -2331,7 +2338,9 @@
                             "unprocessable",
                             "service_unavailable",
                             "internal_error",
-                            "http_error"
+                            "http_error",
+                            "email_invalid",
+                            "phone_invalid"
                         ]
                     },
                     "message": {
